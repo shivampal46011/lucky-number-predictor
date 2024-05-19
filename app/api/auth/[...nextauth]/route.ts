@@ -1,14 +1,12 @@
 import NextAuth, { NextAuthOptions, Profile } from "next-auth";
 import { Account, User as AuthUser, Session } from "next-auth";
-import GithubProvider from "next-auth/providers/github";
 import CredentialsProvider from "next-auth/providers/credentials";
-import GoogleProvider from "next-auth/providers/google";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
 import { User } from "@prisma/client";
 import { JWT } from "next-auth/jwt";
 
-const authOptions: NextAuthOptions = {
+export const authOptions: NextAuthOptions = {
   // Configure one or more authentication providers
   providers: [
     CredentialsProvider({
@@ -80,31 +78,27 @@ const authOptions: NextAuthOptions = {
       return false;
     },
     async jwt({ token, user }) {
-      if(user) {
-        token.userId = user.id
+      console.log("token and user", token, user)
+      if (user) {
+        token.userId = user.id;
         token.user = token.user || {}; // Initialize token.user if it's undefined
-        token.user.id = user.id
-        token.user.admin = user.admin
+        token.user.id = user.id;
+        token.user.admin = user.admin;
       }
-      
 
-      return token
+      return token;
     },
-    async session({
-      session,
-      token,
-    }: {
-      session: Session;
-      token: JWT
-    }) {
+    async session({ session, token }: { session: Session; token: JWT }) {
+console.log(session, token)
       if (token) {
+        console.log("token session mai", token)
+        const user = await prisma.user.findFirst({
+          where: { username: token.user.username! },
+        });
 
-        const user = await prisma.user.findFirst({ where: { username: token.user.username! } })
-
-        // @ts-ignore
         session.user = {
           ...session.user,
-          id: token.userId,
+          id: token.userId as string,
           admin: user?.admin ?? false,
         };
       }

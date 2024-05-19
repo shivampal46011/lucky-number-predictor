@@ -17,15 +17,19 @@ def getComparison(number):
     losses = sum(number_data['win/loss'] == 'loss')
     total_count = wins + losses
 
-    win_ratio = (wins / total_count) * 100
-    win_possibility = wins / losses if losses != 0 else float('inf')
+    win_ratio = (wins / total_count) * 100 if total_count != 0 else 100.0
+
+    if losses == 0:
+        win_possibility = wins  # No losses, so win possibility is the number of wins
+    else:
+        win_possibility = round(wins / losses)
 
     result = {
         'number': number,
         'wins': wins,
         'losses': losses,
         'ratio': f"{win_ratio:.2f}%",
-        'win_possibility': f"{win_possibility:.2f}x" if win_possibility != float('inf') else "∞x"
+        'win_possibility': f"{win_possibility}x"
     }
 
     print(json.dumps(result))

@@ -7,15 +7,21 @@ import { Prediction } from '@prisma/client';
 ChartJS.register(ArcElement, Tooltip, Legend);
 
 type Props = {
-  data: Prediction[]
+  data: {
+    name: string;
+    dob: string;
+    dream: string;
+  }
 }
 
 const DashboardCardPredictionsLast15Days = ({ data }: Props) => {
+
+
   const DougnutData = {
     labels: ['Red', 'Blue', 'Cyan'],
     datasets: [
       {
-        data: [300, 50, 100],
+        data: [data.dream, data.name, data.dob],
         backgroundColor: ['#FF6249', '#5C6DFF', '#18BAFF'],
         hoverBackgroundColor: ['#FF6249', '#5C6DFF', '#18BAFF'],
       },

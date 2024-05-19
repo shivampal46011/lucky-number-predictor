@@ -3,11 +3,24 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Fragment, useState } from "react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Fragment, useEffect, useState } from "react";
+
+interface InputDataItem {
+  number: string;
+  date: string;
+  'win/loss': string;
+}
 
 const AddPastWinnings = () => {
   const [file, setFile] = useState<null | File | undefined>(null);
   const [tab, setTab] = useState<"upload" | "manual">("upload");
+  const [inputData, setInputData] = useState<InputDataItem[]>([]);
+
+  useEffect(() => {
+    setFile(null)
+    setInputData([])
+  }, [tab])
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFile(e.target?.files?.[0]);
@@ -28,9 +41,47 @@ const AddPastWinnings = () => {
     }
   };
 
+  const handleInputDataChange = (
+    index: number,
+    field: keyof InputDataItem,
+    value: string
+  ) => {
+    const updatedData = [...inputData];
+    updatedData[index] = { ...updatedData[index], [field]: value };
+    setInputData(updatedData);
+  };
+
+  const handleFileUpload = async () => {
+    const formData = new FormData();
+    if (file) {
+      formData.append("file", file);
+    }
+    if (inputData.length > 0) {
+      formData.append("inputData", JSON.stringify(inputData));
+    }
+
+    try {
+      const response = await fetch("/api/csv/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (response.ok) {
+        console.log("Data uploaded successfully");
+        // Handle success case
+      } else {
+        console.error("Failed to upload data");
+        // Handle error case
+      }
+    } catch (error) {
+      console.error("An error occurred:", error);
+      // Handle error case
+    }
+  };
+
   return (
     <div className="p-8">
-      <div className="w-1/2 mx-auto flex flex-col gap-4">
+      <div className="w-3/4 mx-auto flex flex-col gap-4">
         <div className="flex justify-between items-center">
           <h1 className="font-bold text-2xl flex items-center gap-2">
             <img src="/static/icons/arrow-left.svg" alt="" />
@@ -40,7 +91,12 @@ const AddPastWinnings = () => {
             <Button variant={"outline"} className="font-bold">
               Cancel
             </Button>
-            <Button className="bg-[#1A7B2D] text-white font-bold">Save</Button>
+            <Button
+              className="bg-[#1A7B2D] text-white font-bold"
+              onClick={handleFileUpload}
+            >
+              Save
+            </Button>
           </div>
         </div>
         <div className="bg-white rounded-3xl p-16">
@@ -55,8 +111,8 @@ const AddPastWinnings = () => {
                 <Label htmlFor="upload">Upload</Label>
               </div>
               <div className="flex items-center space-x-2">
-                <RadioGroupItem value="add-manually" id="add-manually" />
-                <Label htmlFor="add-manually">Add Manually</Label>
+                <RadioGroupItem value="manual" id="manual" />
+                <Label htmlFor="manual">Add Manually</Label>
               </div>
             </div>
           </RadioGroup>
@@ -108,12 +164,49 @@ const AddPastWinnings = () => {
               )}
             </Fragment>
           ) : (
-            <div className="grid grid-cols-2 gap-2 py-16">
+            <div className="grid grid-cols-3 gap-2 py-16">
               <span className="col-span-1">Winning Number</span>
               <span className="col-span-1">Date & Time</span>
-              <Input className="col-span-1" placeholder="Enter Number"/>
-              <Input className="col-span-1" type="datetime-local" />
-              <div className="col-span-2 flex justify-start font-bold text-[#1A7B2D]">+ Add more</div>
+              <span className="col-span-1">Win/Loss</span>
+              {inputData.map((data, index) => (
+                <Fragment key={index}>
+                  <Input
+                    className="col-span-1"
+                    placeholder="Enter Number"
+                    value={data.number}
+                    onChange={(e) =>
+                      handleInputDataChange(index, "number", e.target.value)
+                    }
+                  />
+                  <Input
+                    className="col-span-1"
+                    type="datetime-local"
+                    value={data.date}
+                    onChange={(e) =>
+                      handleInputDataChange(index, "date", e.target.value)
+                    }
+                  />
+                  <Select defaultValue="win" onValueChange={(value: 'win' | 'loss') => {
+                    handleInputDataChange(index, 'win/loss', value)
+                  }}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="win">Win</SelectItem>
+                      <SelectItem value="loss">Loss</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </Fragment>
+              ))}
+              <div
+                className="col-span-3 flex justify-start font-bold text-[#1A7B2D] cursor-pointer"
+                onClick={() =>
+                  setInputData([...inputData, { number: "", date: "", 'win/loss': "win" }])
+                }
+              >
+                + Add more
+              </div>
             </div>
           )}
         </div>

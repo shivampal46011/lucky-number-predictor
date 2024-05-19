@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import Sidebar from "../components/sidebar";
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import withAuth from "@/hoc/withAuth";
 
 const DashboardLayout = ({ children }: { children: ReactNode }) => {
   return (
@@ -8,8 +8,8 @@ const DashboardLayout = ({ children }: { children: ReactNode }) => {
       <div className="col-span-2">
         <Sidebar />
       </div>
-      <div className="col-span-10 p-12">
-        <ScrollArea className="max-h-[80vh]"><ScrollBar orientation="vertical"/>{children}</ScrollArea></div>
+      <div className="col-span-10 p-12 overflow-y-auto max-h-screen">
+        {children}</div>
     </div>
   );
 };

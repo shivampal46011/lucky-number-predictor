@@ -9,26 +9,43 @@ import { Suspense } from "react";
 import LoadingSkeleton from "./loading";
 import { Prediction } from "@prisma/client";
 
-const fetchData = async (): Promise<Prediction[]> => {
-  const res = await fetch("http://localhost:3000/api/predictions", {
-    method: 'GET',
+interface dashboardResponse {
+  totalPredictions: number;
+  todaysPredictions: number;
+  typesOfPredictions: {
+    name: string;
+    dob: string;
+    dream: string;
+  };
+  last15DaysPredictions: {
+    name: string;
+    dob: string;
+    dream: string;
+  };
+  last5DaysPredictions: Prediction[];
+}
+
+const fetchData = async (): Promise<dashboardResponse> => {
+  const res = await fetch("http://localhost:3000/api/dashboard", {
+    method: "GET",
     next: {
-      revalidate: 0
-    }
+      revalidate: 0,
+    },
   });
+
 
   if (!res.ok) {
     // This will activate the closest `error.js` Error Boundary
     throw new Error("Failed to fetch data");
   }
 
-  return res.json();
+  const data = await res.json();
+  console.log(data);
+  return data;
 };
 
-
 const DashboardPage = async () => {
-
-  const data: Prediction[] = await fetchData()
+  const data: dashboardResponse = await fetchData();
 
   return (
     <Suspense fallback={<LoadingSkeleton />}>
@@ -42,19 +59,21 @@ const DashboardPage = async () => {
           </Link>
         </div>
         <div className="col-span-1">
-          <DashboardCardPredictions data={data}  />
+          <DashboardCardPredictions data={data.totalPredictions} />
         </div>
         <div className="col-span-1">
-          <DashboardCardTodaysPrediction data={data} />
+          <DashboardCardTodaysPrediction data={data.todaysPredictions} />
         </div>
         <div className="col-span-1">
-          <DashboardCardTypesOfPredictions data={data}  />
+          <DashboardCardTypesOfPredictions data={data.typesOfPredictions} />
         </div>
         <div className="col-span-1">
-          <DashboardCardPredictionsLast15Days data={data} />
+          <DashboardCardPredictionsLast15Days
+            data={data.last15DaysPredictions}
+          />
         </div>
         <div className="col-span-4">
-          <Last5PredictionsTable data={data} />
+          <Last5PredictionsTable data={data.last5DaysPredictions} />
         </div>
       </div>
     </Suspense>

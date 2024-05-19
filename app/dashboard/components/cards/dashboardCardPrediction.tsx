@@ -4,7 +4,7 @@ import { Poppins } from "next/font/google";
 const poppins = Poppins({ weight: ["400", "600", "700"], subsets: ["latin"] });
 
 type Props = {
-    data: Prediction[]
+    data: number
 }
 
 const DashboardCardPredictions = ({ data }: Props) => {
@@ -16,7 +16,7 @@ const DashboardCardPredictions = ({ data }: Props) => {
         Total
         <br /> Predictions
       </p>
-      <p className="font-bold text-6xl">780</p>
+      <p className="font-bold text-6xl">{data}</p>
     </div>
   );
 };

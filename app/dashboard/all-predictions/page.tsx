@@ -1,3 +1,4 @@
+"use client";
 import {
   Table,
   TableBody,
@@ -7,109 +8,77 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { LucideSearch } from "lucide-react";
-import { Suspense } from "react";
+import { Button } from "@/components/ui/button";
 import Loading from "./loading";
+import { Suspense, useState } from "react";
+import { ComparisonType } from "@/types/comparison";
+import PaginationComponent from "@/app/components/pagination";
+import { useSearchParams } from "next/navigation";
+import useSWR from "swr";
 import { Prediction } from "@prisma/client";
 
-const fetchData = async (): Promise<Prediction[]> => {
-  const res = await fetch("http://localhost:3000/api/predictions", {
-    method: 'GET',
+const fetchData = async (url: string): Promise<{
+  results: Prediction[],
+  totalPages: number
+} | undefined | void> => {
+  const res = await fetch(url, {
+    method: "GET",
     next: {
-      revalidate: 0
-    }
+      revalidate: 0,
+    },
   });
-
+  
   if (!res.ok) {
     // This will activate the closest `error.js` Error Boundary
     throw new Error("Failed to fetch data");
   }
-
+  
   return res.json();
 };
 
 const AllPredictionsPage = async () => {
-  const data = await fetchData();
+  const searchParams = useSearchParams();
 
-  console.log(data);
+  const { data, isLoading } = useSWR(`http://localhost:3000/api/predictions?${searchParams.toString()}`, fetchData)
+  console.log(data)
+  if(isLoading) return <Loading/>
 
   return (
     <Suspense fallback={<Loading />}>
-      <div className="flex flex-col gap-4">
-        <div className="col-span-4 flex justify-between items-center">
-          <div>
-            <h1 className="font-bold text-3xl">All Predictions</h1>
-            <p>1304 Predictions</p>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <span>Filter by Type</span>
-            <Select>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Theme" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="light">Light</SelectItem>
-                <SelectItem value="dark">Dark</SelectItem>
-                <SelectItem value="system">System</SelectItem>
-              </SelectContent>
-            </Select>
-            <label
-              htmlFor="search-input"
-              className="flex items-center px-2 border h-10 rounded-md"
-            >
-              <img src="/static/icons/search.svg" alt="" />{" "}
-              <input
-                id="search-input"
-                placeholder="Search"
-                className=" bg-transparent px-2 border-0 active:border-0 focus:border-0 focus:outline-none"
-              />
-            </label>
-          </div>
-        </div>
-        <div className="flex flex-col bg-white p-8 rounded-2xl gap-8">
-          <Table>
-            <TableHeader className="[&_tr]:border-t-0">
+      <div className="flex flex-col bg-white p-8 rounded-2xl gap-8">
+        <Table className="min-h-[50vh]">
+          <TableHeader className="[&_tr]:border-t-0">
+            <TableRow>
+              <TableHead className="w-[100px]">Type</TableHead>
+              <TableHead className="w-[200px]">Detail</TableHead>
+              <TableHead>Predictions</TableHead>
+              <TableHead>Score</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {data?.results?.map((item) => (
               <TableRow>
-                <TableHead className="w-[100px]">Type</TableHead>
-                <TableHead className="w-[200px]">Detail</TableHead>
-                <TableHead>Predictions</TableHead>
-                <TableHead>Score</TableHead>
+                <TableCell className="font-medium">
+                  <span className="rounded-full bg-[#5C6DFF] text-white font-bold py-1 px-3">
+                    {item.type}
+                  </span>
+                </TableCell>
+                <TableCell className="font-bold text-md text-nowrap">
+                  {item.detail}
+                </TableCell>
+                <TableCell>{item?.prediction}</TableCell>
+                <TableCell>
+                  <span className="bg-[#72D986] font-bold text-nowrap px-3 py-1 rounded-full text-lg">
+                    {item.score}
+                  </span>
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.map((item) => (
-                <TableRow>
-                  <TableCell className="font-medium">
-                    <span className="rounded-full bg-[#5C6DFF] text-white font-bold py-1 px-3">
-                      {item.type}
-                    </span>
-                  </TableCell>
-                  <TableCell className="font-bold text-md text-nowrap">
-                    {item.detail}
-                  </TableCell>
-                  <TableCell>
-                    {item?.prediction}
-                  </TableCell>
-                  <TableCell>
-                    <span className="bg-[#72D986] font-bold text-nowrap px-3 py-1 rounded-full text-lg">
-                      112x / 34.5%
-                    </span>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+            ))}
+          </TableBody>
+        </Table>
+        <PaginationComponent
+          totalPages={(data?.totalPages ?? 1)}
+        />
       </div>
     </Suspense>
   );

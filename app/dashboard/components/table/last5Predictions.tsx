@@ -27,7 +27,6 @@ const Last5PredictionsTable = ({ data }: Props) => {
         </div>
       </div>
       <Table>
-        <TableCaption>A list of your recent invoices.</TableCaption>
         <TableHeader>
           <TableRow>
             <TableHead className="w-[100px]">Type</TableHead>
@@ -37,7 +36,7 @@ const Last5PredictionsTable = ({ data }: Props) => {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {data.map((item) => (
+          {data.slice(0, 5).map((item) => (
             <TableRow>
               <TableCell className="font-medium">
                 <span className="rounded-full bg-[#5C6DFF] text-white font-bold py-1 px-3">

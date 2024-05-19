@@ -14,20 +14,21 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { User } from "@prisma/client";
+import { signOut, useSession } from "next-auth/react";
+import * as loadash from "lodash";
 
 const formSchema = z.object({
   username: z.string().min(2).max(50).optional(),
   email: z.string().email().optional(),
   phone: z.string().optional(),
-  currentPassword: z.string(),
-  newPassword: z.string(),
-  confirmPassword: z.custom(),
+  currentPassword: z.string().optional(),
+  newPassword: z.string().optional(),
+  confirmPassword: z.custom().optional(),
 });
 
 const AllPredictionsPage = () => {
-
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -35,33 +36,100 @@ const AllPredictionsPage = () => {
     },
   });
 
+  const session = useSession();
+  console.log(session);
+
+  const [isUpdated, setIsUpdated] = useState(false);
+  const [initialFormValues, setInitialFormValues] =
+    useState<z.infer<typeof formSchema>>();
 
   useEffect(() => {
-    fetch('/api/me').then((res) => res.json()).then((res: User) => {
-      console.log(res)
-      form.setValue('username', res.username)
-      form.setValue('phone', res.username)
-      form.setValue('email', res.email)
-    })
-  }, [])
+    fetch("/api/me")
+      .then((res) => res.json())
+      .then((res: User) => {
+        console.log(res);
+        form.setValue("username", res.username);
+        form.setValue("phone", res.phone);
+        form.setValue("email", res.email);
+        setInitialFormValues(form.getValues());
+      });
+  }, []);
+
+  useEffect(() => {
+    const updatedFormValues = form.getValues();
+
+    // Check if the form values have been updated
+    const isFormUpdated = !loadash.isEqual(
+      initialFormValues,
+      updatedFormValues
+    );
+    setIsUpdated(isFormUpdated);
+  }, [form.watch()]);
+
+  const updatePassword = async (data: z.infer<typeof formSchema>) => {
+    try {
+      if (!isUpdated) {
+        console.log("Form values have not been updated.");
+        return;
+      }
+
+      const res = await fetch("/api/me", {
+        method: "PATCH",
+        body: JSON.stringify(data),
+      });
+
+      const resData = await res.json();
+      if (res.ok) {
+        alert("password updated successfully");
+        console.log("res", resData);
+      } else {
+        if (res.status === 404) {
+          const message = resData.message[0] as z.ZodIssue;
+          message.path.forEach((path) => {
+            console.log(path, message.message)
+            form.setError(path as keyof z.infer<typeof formSchema>, {
+              message: message.message,
+            });
+          });
+        }
+      }
+    } catch (error) {
+      console.error(error);
+    }
+  };
 
   return (
     <div className="flex flex-col gap-4">
       <div className="col-span-4 flex justify-between items-center">
         <div className="flex items-center gap-4">
           <h1 className="font-bold text-3xl">Comparisons</h1>
-          <Button variant={"outline"} className="font-bold">
+          <Button
+            variant={"outline"}
+            className="font-bold"
+            onClick={() => signOut()}
+          >
             Logout
           </Button>
         </div>
 
         <div className="flex items-center gap-3">
-          <Button className="font-bold bg-[#1A7B2D] text-white">Update</Button>
+          <Button
+            className="font-bold bg-[#1A7B2D] text-white disabled:bg-[#1A7B2D]/70"
+            type="submit"
+            form="account-form"
+            disabled={!isUpdated}
+          >
+            Update
+          </Button>
         </div>
       </div>{" "}
       <div className="rounded-2xl bg-white w-full p-8">
         <Form {...form}>
-          <form className="w-1/3 flex flex-col gap-4">
+          <form
+            className="w-1/3 flex flex-col gap-4"
+            id="account-form"
+            onSubmit={form.handleSubmit(updatePassword)}
+          >
             <FormField
               control={form.control}
               name="username"
@@ -135,6 +203,7 @@ const AllPredictionsPage = () => {
                 <FormItem>
                   <FormLabel>Confirm Password</FormLabel>
                   <FormControl>
+                    {/* @ts-ignore */}
                     <Input placeholder="New Password" {...field} />
                   </FormControl>
                   <FormMessage />
