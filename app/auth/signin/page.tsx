@@ -26,7 +26,7 @@ const formSchema = z.object({
   password: z.string(),
 });
 
-const page = () => {
+const SigninPage = () => {
 
   const [loading, setLoading] = useState(false)
 
@@ -40,8 +40,8 @@ const page = () => {
     try {
       setLoading(true)
       await signIn("credentials", {
-        redirect: false,
-        ...data
+        ...data,
+        redirect: false
       });
       router.push('/dashboard')
     } catch (error) {
@@ -116,4 +116,4 @@ const page = () => {
   );
 };
 
-export default page;
+export default SigninPage;

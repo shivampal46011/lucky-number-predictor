@@ -29,35 +29,34 @@ const SkeletonRow = () => (
 
 const Loading = () => {
   return (
-
-      <div className="flex flex-col bg-white p-8 rounded-2xl gap-8">
-        <Table>
-          <TableCaption>
-            <Skeleton className="h-4 w-48" />
-          </TableCaption>
-          <TableHeader className="[&_tr]:border-t-0">
-            <TableRow>
-              <TableHead>
-                <Skeleton className="h-4 w-16" />
-              </TableHead>
-              <TableHead className="w-[150px]">
-                <Skeleton className="h-4 w-24" />
-              </TableHead>
-              <TableHead className="w-[150px]">
-                <Skeleton className="h-4 w-24" />
-              </TableHead>
-              <TableHead className="w-[150px]">
-                <Skeleton className="h-4 w-16" />
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-          {
-              Array.from({ length: 10 }).map(() => <SkeletonRow />)
-            }
-          </TableBody>
-        </Table>
-      </div>
+    <div className="flex flex-col bg-white p-8 rounded-2xl gap-8">
+      <Table>
+        <TableCaption>
+          <Skeleton className="h-4 w-48" />
+        </TableCaption>
+        <TableHeader className="[&_tr]:border-t-0">
+          <TableRow>
+            <TableHead>
+              <Skeleton className="h-4 w-16" />
+            </TableHead>
+            <TableHead className="w-[150px]">
+              <Skeleton className="h-4 w-24" />
+            </TableHead>
+            <TableHead className="w-[150px]">
+              <Skeleton className="h-4 w-24" />
+            </TableHead>
+            <TableHead className="w-[150px]">
+              <Skeleton className="h-4 w-16" />
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {Array.from({ length: 11 }).map(() => (
+            <SkeletonRow key={`skeleton-row-${Math.random()}`} />
+          ))}
+        </TableBody>
+      </Table>
+    </div>
   );
 };
 

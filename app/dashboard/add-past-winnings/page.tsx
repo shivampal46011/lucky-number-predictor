@@ -3,24 +3,33 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { LucideLoader2 } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
+import { toast } from "sonner";
 
 interface InputDataItem {
   number: string;
   date: string;
-  'win/loss': string;
+  "win/loss": string;
 }
 
 const AddPastWinnings = () => {
   const [file, setFile] = useState<null | File | undefined>(null);
   const [tab, setTab] = useState<"upload" | "manual">("upload");
   const [inputData, setInputData] = useState<InputDataItem[]>([]);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    setFile(null)
-    setInputData([])
-  }, [tab])
+    setFile(null);
+    setInputData([]);
+  }, [tab]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFile(e.target?.files?.[0]);
@@ -52,6 +61,10 @@ const AddPastWinnings = () => {
   };
 
   const handleFileUpload = async () => {
+    if (!file && inputData.length === 0) {
+      toast.error("Please upload a file or add input data");
+      return;
+    }
     const formData = new FormData();
     if (file) {
       formData.append("file", file);
@@ -61,21 +74,25 @@ const AddPastWinnings = () => {
     }
 
     try {
+      setLoading(true);
+
       const response = await fetch("/api/csv/upload", {
         method: "POST",
         body: formData,
       });
 
       if (response.ok) {
-        console.log("Data uploaded successfully");
+        toast.success("Data uploaded successfully");
         // Handle success case
       } else {
-        console.error("Failed to upload data");
+        toast.error("Failed to upload data");
         // Handle error case
       }
     } catch (error) {
       console.error("An error occurred:", error);
       // Handle error case
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -92,9 +109,11 @@ const AddPastWinnings = () => {
               Cancel
             </Button>
             <Button
-              className="bg-[#1A7B2D] text-white font-bold"
+              className="bg-[#1A7B2D] text-white font-bold flex gap-2 items-center"
               onClick={handleFileUpload}
+              disabled={loading}
             >
+              {loading && <LucideLoader2 className="animate-spin " size={16} />}
               Save
             </Button>
           </div>
@@ -103,7 +122,7 @@ const AddPastWinnings = () => {
           <RadioGroup
             defaultValue="upload"
             value={tab}
-            onValueChange={(value: 'upload' | 'manual') => setTab(value)}
+            onValueChange={(value: "upload" | "manual") => setTab(value)}
           >
             <div className="flex gap-24">
               <div className="flex items-center space-x-2">
@@ -129,9 +148,9 @@ const AddPastWinnings = () => {
                         Drag and drop your file here
                       </p>
                       <span>or</span>
-                      <Button variant={"outline"} className="font-bold">
+                      <span className="border border-[#1A7B2D] text-[#1A7B2D] py-2 px-4 rounded-md">
                         Browse file
-                      </Button>
+                      </span>
                       <span>only csv file</span>
                     </div>
                     <input
@@ -186,9 +205,12 @@ const AddPastWinnings = () => {
                       handleInputDataChange(index, "date", e.target.value)
                     }
                   />
-                  <Select defaultValue="win" onValueChange={(value: 'win' | 'loss') => {
-                    handleInputDataChange(index, 'win/loss', value)
-                  }}>
+                  <Select
+                    defaultValue="win"
+                    onValueChange={(value: "win" | "loss") => {
+                      handleInputDataChange(index, "win/loss", value);
+                    }}
+                  >
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
@@ -202,7 +224,10 @@ const AddPastWinnings = () => {
               <div
                 className="col-span-3 flex justify-start font-bold text-[#1A7B2D] cursor-pointer"
                 onClick={() =>
-                  setInputData([...inputData, { number: "", date: "", 'win/loss': "win" }])
+                  setInputData([
+                    ...inputData,
+                    { number: "", date: "", "win/loss": "win" },
+                  ])
                 }
               >
                 + Add more

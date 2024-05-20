@@ -1,5 +1,6 @@
-
+import SearchWithDebounce from "@/app/components/search";
 import { Button } from "@/components/ui/button";
+import Link from "next/link";
 import { ReactNode } from "react";
 
 const ComparisonLayout = ({ children }: { children: ReactNode }) => {
@@ -8,23 +9,16 @@ const ComparisonLayout = ({ children }: { children: ReactNode }) => {
       <div className="col-span-4 flex justify-between items-center">
         <div>
           <h1 className="font-bold text-3xl">Comparisons</h1>
-          <p>0 Predictions</p>
+          {/* <p>0 Predictions</p> */}
         </div>
 
         <div className="flex items-center gap-3">
-          <label
-            htmlFor=""
-            className="flex items-center px-2 border h-10 rounded-md"
-          >
-            <img src="/static/icons/search.svg" alt="" />{" "}
-            <input
-              placeholder="Search"
-              className=" bg-transparent px-2 border-0 active:border-0 focus:border-0 focus:outline-none"
-            />
-          </label>
-          <Button variant={"outline"} className="font-bold">
-            Add Past Winning Number
-          </Button>
+          <SearchWithDebounce />
+          <Link href={'/dashboard/add-prediction'}>
+            <Button variant={"outline"} className="font-bold">
+              Add Past Winning Number
+            </Button>
+          </Link>
         </div>
       </div>
       {children}
@@ -32,4 +26,4 @@ const ComparisonLayout = ({ children }: { children: ReactNode }) => {
   );
 };
 
-export default ComparisonLayout
+export default ComparisonLayout;

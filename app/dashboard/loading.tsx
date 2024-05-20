@@ -62,7 +62,7 @@ const SkeletonTable = () => (
       </TableHeader>
       <TableBody>
         {Array.from({ length: 5 }).map(() => (
-          <SkeletonRow />
+          <SkeletonRow key={`skeleton-row-${Math.random()}`} />
         ))}
       </TableBody>
     </Table>

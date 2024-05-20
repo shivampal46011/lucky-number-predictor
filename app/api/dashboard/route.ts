@@ -1,18 +1,25 @@
 import { getServerSession } from "next-auth";
-import { authOptions } from "../auth/[...nextauth]/route";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+
+export const dynamic = "force-dynamic";
+
 
 export const GET = async (req: NextRequest) => {
   try {
     const session = await getServerSession();
-    const user = await prisma.user.findFirst({
+    if (!session?.user) {
+      return NextResponse.redirect(`${req.nextUrl.origin}/auth/signin`);
+    }
+
+    const user = await prisma.user.findUnique({
       where: {
-        username: session?.user.username!,
+        email: session?.user.email!,
       },
     });
+
     if (!user) {
-      return NextResponse.redirect(`${process.env.NEXTAUTH_URL}/auth/signin`);
+      return NextResponse.redirect(`${req.nextUrl.origin}/auth/signin`);
     }
 
     const totalPredictions = await prisma?.prediction.count();

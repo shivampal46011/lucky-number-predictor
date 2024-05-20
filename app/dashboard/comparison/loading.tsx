@@ -45,7 +45,7 @@ const Loading = () => {
           </TableHeader>
           <TableBody>
             {
-              Array.from({ length: 10 }).map(() => <SkeletonRow />)
+              Array.from({ length: 11 }).map(() => <SkeletonRow key={`skeleton-row-${Math.random()}`} />)
             }
           </TableBody>
         </Table>

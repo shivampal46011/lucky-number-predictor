@@ -49,7 +49,7 @@ const AllPredictionPageHeader = () => {
     <div className="col-span-4 flex justify-between items-center">
       <div>
         <h1 className="font-bold text-3xl">All Predictions</h1>
-        <p>{nextSearchParams.get('total-search-results') || 0} Predictions</p>
+        {/* <p>{nextSearchParams.get('total-search-results') || 0} Predictions</p> */}
       </div>
       <div className="flex items-center gap-3">
         <span>Filter by Type</span>

@@ -9,6 +9,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Prediction } from "@prisma/client";
+import Link from "next/link";
 
 type Props = {
   data: Prediction[];
@@ -23,7 +24,7 @@ const Last5PredictionsTable = ({ data }: Props) => {
           <p>See latest 10 predictions</p>
         </div>
         <div>
-          <Button variant={"outline"}>View All</Button>
+         <Link href={'/dashboard/all-predictions'}> <Button variant={"outline"}>View All</Button></Link>
         </div>
       </div>
       <Table>
@@ -36,12 +37,20 @@ const Last5PredictionsTable = ({ data }: Props) => {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {data.slice(0, 5).map((item) => (
-            <TableRow>
+          {data.map((item) => (
+            <TableRow key={item.id}>
               <TableCell className="font-medium">
-                <span className="rounded-full bg-[#5C6DFF] text-white font-bold py-1 px-3">
-                  {item.type}
-                </span>
+              <span
+                    className={`rounded-full ${
+                      item.type === "NAME"
+                        ? "bg-[#5C6DFF]"
+                        : item.type === "DOB"
+                        ? "bg-[#18BAFF]"
+                        : "bg-[#FF6249]"
+                    } text-white font-bold py-1 px-3`}
+                  >
+                    {item.type}
+                  </span>
               </TableCell>
               <TableCell className="font-bold text-md text-nowrap">
                 {item.detail}

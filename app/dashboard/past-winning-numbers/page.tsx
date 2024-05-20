@@ -7,11 +7,11 @@ import {
   TableBody,
   TableCell,
 } from "@/components/ui/table";
-import { Suspense } from "react";
+import { Suspense, useEffect, useLayoutEffect } from "react";
 import Loading from "./loading";
 import { PastDataResponse } from "@/types/past-data";
 import PaginationComponent from "@/app/components/pagination";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import useSWR from "swr";
 
 const fetchData = async (
@@ -40,17 +40,28 @@ const fetchData = async (
   return data;
 };
 
-const AllPredictionsPage = async () => {
-  const searchparams = useSearchParams();
-
-  const { data, isLoading } = useSWR(`http://localhost:3000/api/csv?${searchparams.toString()}`, fetchData)
-
-  if(isLoading) return <Loading/>
-
+const AllPredictionsPage = () => {
+  const searchParams = useSearchParams();
+  
+  const router = useRouter()
+  
+  useEffect(() => {
+    const page = searchParams.get("page");
+    const query = new URLSearchParams(searchParams);
+    console.log(query)
+    if (!page || page === "") {
+      query.set("page", "1");
+      router.replace(`?${query.toString()}`);
+    }
+  }, [router, searchParams]);
+  
+  const { data, isLoading, isValidating } = useSWR(`http://localhost:3000/api/csv?${searchParams.toString()}`, fetchData)
+  if(isValidating) return <Loading/>
+  
   return (
     <Suspense fallback={<Loading />}>
       <div className="flex flex-col bg-white p-8 rounded-2xl gap-8">
-        <Table>
+      <Table className="min-h-[50vh]">
           <TableHeader className="[&_tr]:border-t-0">
             <TableRow>
               <TableHead>Number</TableHead>
@@ -58,8 +69,15 @@ const AllPredictionsPage = async () => {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {data?.results.map((item) => (
+          {data?.results.length === 0 && (
               <TableRow>
+                <TableCell colSpan={4} className="text-center">
+                  No results found
+                </TableCell>
+              </TableRow>
+            )}
+            {data?.results.map((item) => (
+              <TableRow key={item.number}>
                 <TableCell className="font-bold">{item.number}</TableCell>
                 <TableCell>{item.date}</TableCell>
               </TableRow>

@@ -63,21 +63,24 @@ const createPredictionValidation = zod.object({
   detail: zod.string(),
   type: zod.nativeEnum(PredictionType),
 });
-
-const anthropic = new Anthropic({
-  apiKey: process.env.ANTHROPIC_API,
-});
+const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API });
+let luckyNumbers: number[] = [];
 
 export const POST = async (req: NextRequest) => {
   try {
     const session = await getServerSession();
-    const user = await prisma.user.findFirst({
+    if (!session?.user) {
+      return NextResponse.redirect(`${req.nextUrl.origin}/auth/signin`);
+    }
+
+    const user = await prisma.user.findUnique({
       where: {
-        username: session?.user.username!,
+        email: session?.user.email!,
       },
     });
+
     if (!user) {
-      return NextResponse.redirect(`${process.env.NEXTAUTH_URL}/auth/signin`);
+      return NextResponse.redirect(`${req.nextUrl.origin}/auth/signin`);
     }
 
     const parsedBody = await req.json();
@@ -90,43 +93,47 @@ export const POST = async (req: NextRequest) => {
       pyinstance.on("message", function (message) {
         resolve(message);
       });
-
       pyinstance.end((err) => reject(err));
     });
 
     const anthropicRes = await anthropic.messages.create({
       model: "claude-3-sonnet-20240229",
       max_tokens: 1024,
+      system: `You are an AI assistant that generates lucky numbers and their explanations based on numerological significance. You will receive a CSV data file, a list of previously predicted lucky numbers, and a user's detail. Your task is to analyze the CSV data and choose a number from the csv no random value is allowed to choose, then use numerology to generate the most suitable lucky number for the given user's detail from given csv. Provide a response in the following format: "number=123 and message=Whatever_explanation_will_be_for_number". Do not provide any personalized explanations or calculations of numbers.`,
       messages: [
         {
           role: "user",
-          content: `${pyinstanceResult} this is the past results data in csv format i want you to guess most suitable lucky number from this csv only no random values are allowed using numerology and give explanation of the number dont give personalised explaination and calculation of numbers explaining how you got this result instead give general explanation of significance of number just like the example like this "819 = This number can represent the end of a phase or cycle (8), as well as introspection and reflection (1 and 9). In the context of the dream, it could symbolize the necessity to let go of certain aspects of life or past experiences." considering the user's detail like dob, name or dream. here is the detail = "${
-            validatedbody.detail
-          }" and also as i shared example i want response like that no need to add anything other than that and also the response should be wrapped in backtick and the predicted number should be wrapped in quotation for example ${`"214" = ....`}`,
+          content: `${pyinstanceResult}\n\nPreviously predicted lucky numbers: ${luckyNumbers
+            .map((number) => `"${number.toString()}"`)
+            .join(", ")}\n\nUser detail: ${validatedbody.detail}\n\nRequest type: ${
+            validatedbody.type
+          }`,
         },
       ],
     });
-    console.log(anthropicRes);
 
-    const message = anthropicRes.content[0].text.split("=")[1].replace("`", "");
-    const luckyNumberPredicted = anthropicRes.content[0].text.split('"')[1];
+    const message = anthropicRes.content[0].text.split("and message=")[1];
+    const luckyNumberPredicted = anthropicRes.content[0].text
+      .split("number=")[1]
+      .split(" ")[0];
+    luckyNumbers.push(Number(luckyNumberPredicted));
+    if (luckyNumbers.length > 100) {
+      luckyNumbers.shift();
+    }
+
     console.log("message", message);
     console.log("lucky number", luckyNumberPredicted);
 
     const score = await new Promise((resolve, reject) => {
-      const pyinstance = new PythonShell(
-        path.join(cwd(), "python", "score.py"),
-        {
-          args: [luckyNumberPredicted],
-        }
-      );
+      const pyinstance = new PythonShell(path.join(cwd(), "python", "score.py"), {
+        args: [luckyNumberPredicted],
+      });
       pyinstance.on("message", function (message) {
         console.log("score message", message);
         const result = JSON.parse(message);
         console.log(result);
         resolve(`${result["win_possibility"]}/${result["ratio"]}`);
       });
-
       pyinstance.end((err) => reject(err));
     });
 
@@ -155,18 +162,14 @@ export const POST = async (req: NextRequest) => {
         {
           message: error.issues,
         },
-        {
-          status: 400,
-        }
+        { status: 400 }
       );
     }
     return NextResponse.json(
       {
         message: "Internal Server Error",
       },
-      {
-        status: 500,
-      }
+      { status: 500 }
     );
   }
 };

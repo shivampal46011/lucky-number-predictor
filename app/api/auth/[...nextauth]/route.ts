@@ -6,7 +6,7 @@ import prisma from "@/lib/prisma";
 import { User } from "@prisma/client";
 import { JWT } from "next-auth/jwt";
 
-export const authOptions: NextAuthOptions = {
+const authOptions: NextAuthOptions = {
   // Configure one or more authentication providers
   providers: [
     CredentialsProvider({
@@ -23,23 +23,35 @@ export const authOptions: NextAuthOptions = {
           return null;
         }
         try {
-          const user = await prisma.user.findFirst({
+          console.log(
+            "username -> ",
+            credentials.username,
+            "password -> ",
+            credentials.password
+          );
+          const user = await prisma.user.findUnique({
             where: { username: credentials.username },
             select: {
               id: true,
+              email: true,
               username: true,
               admin: true,
               password: true,
+              createdAt: true,
+              updatedAt: true,
+              phone: true,
             },
           });
+          console.log("user ye mila hai ->", user);
           if (user) {
             const isPasswordCorrect = await bcrypt.compare(
               credentials.password,
               user.password
             );
+            console.log("isPasswordCorrect ->", isPasswordCorrect);
             if (isPasswordCorrect) {
               const { password, ...userWithoutPassword } = user;
-              // @ts-ignore
+              console.log("userWithoutPassword ->", userWithoutPassword);
               return userWithoutPassword;
             }
           }
@@ -72,28 +84,32 @@ export const authOptions: NextAuthOptions = {
       email?: { verificationRequest?: boolean | undefined } | undefined;
       credentials?: Record<string, unknown> | undefined;
     }) {
+      console.log("credentials provider ->", account?.provider);
       if (account?.provider === "credentials") {
         return true;
       }
       return false;
     },
     async jwt({ token, user }) {
-      console.log("token and user", token, user)
+      console.log("token ->", token);
+      console.log("user ->", user);
       if (user) {
+        token.email = user.email;
         token.userId = user.id;
         token.user = token.user || {}; // Initialize token.user if it's undefined
         token.user.id = user.id;
         token.user.admin = user.admin;
+        token.user.username = user.username;
       }
 
       return token;
     },
     async session({ session, token }: { session: Session; token: JWT }) {
-console.log(session, token)
+      console.log("session ->", session);
+      console.log("token ->", token);
       if (token) {
-        console.log("token session mai", token)
         const user = await prisma.user.findFirst({
-          where: { username: token.user.username! },
+          where: { id: token.user.id },
         });
 
         session.user = {

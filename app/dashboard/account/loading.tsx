@@ -1,8 +1,30 @@
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const SkeletonLoader = () => {
+const Loading = () => {
   return (
     <div className="flex flex-col gap-4">
+            <div className="col-span-4 flex justify-between items-center">
+        <div className="flex items-center gap-4">
+          <h1 className="font-bold text-3xl">Account</h1>
+          <Button
+            variant={"outline"}
+            className="font-bold"
+          >
+            Logout
+          </Button>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <Button
+            className="font-bold bg-[#1A7B2D] text-white disabled:bg-[#1A7B2D]/70 flex items-center gap-2"
+            type="submit"
+            form="account-form"
+          >
+            Update
+          </Button>
+        </div>
+      </div>{" "}
       <div className="col-span-4 flex justify-between items-center">
         <div className="flex items-center gap-4">
           <Skeleton className="h-8 w-32" />
@@ -28,4 +50,4 @@ const SkeletonLoader = () => {
   );
 };
 
-export default SkeletonLoader;
+export default Loading;

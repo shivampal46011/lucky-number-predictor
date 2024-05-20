@@ -9,6 +9,9 @@ import { Suspense } from "react";
 import LoadingSkeleton from "./loading";
 import { Prediction } from "@prisma/client";
 
+export const dynamic = "force-dynamic";
+
+
 interface dashboardResponse {
   totalPredictions: number;
   todaysPredictions: number;
@@ -40,7 +43,6 @@ const fetchData = async (): Promise<dashboardResponse> => {
   }
 
   const data = await res.json();
-  console.log(data);
   return data;
 };
 

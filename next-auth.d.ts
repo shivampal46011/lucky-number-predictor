@@ -3,6 +3,7 @@ import { DefaultSession, DefaultUser } from "next-auth";
 
 declare module "next-auth" {
   interface Session {
+    email: string
     user: DefaultUser & {
       id: User['id'];
       admin: boolean;

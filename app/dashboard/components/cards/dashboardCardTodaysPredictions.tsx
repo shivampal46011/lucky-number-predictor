@@ -14,7 +14,7 @@ const DashboardCardTodaysPrediction = ({ data }: Props) => {
   return (
     <div className={`bg-white ${poppins.className} p-8 rounded-xl flex flex-col justify-between h-full`}>
       <p className="font-bold ">
-        Today's
+        Today&apos;s
         <br /> Predictions
       </p>
       <p className=" text-6xl">{data}</p>

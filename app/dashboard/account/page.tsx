@@ -18,6 +18,9 @@ import { useEffect, useState } from "react";
 import { User } from "@prisma/client";
 import { signOut, useSession } from "next-auth/react";
 import * as loadash from "lodash";
+import { LucideLoader2 } from "lucide-react";
+import Loading from "./loading";
+import { toast } from "sonner";
 
 const formSchema = z.object({
   username: z.string().min(2).max(50).optional(),
@@ -28,7 +31,10 @@ const formSchema = z.object({
   confirmPassword: z.custom().optional(),
 });
 
-const AllPredictionsPage = () => {
+const AccountPage = () => {
+
+  const [loadSkeleton, setLoadSkeleton] = useState(true);
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -42,17 +48,29 @@ const AllPredictionsPage = () => {
   const [isUpdated, setIsUpdated] = useState(false);
   const [initialFormValues, setInitialFormValues] =
     useState<z.infer<typeof formSchema>>();
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    setLoadSkeleton(true)
     fetch("/api/me")
       .then((res) => res.json())
       .then((res: User) => {
-        console.log(res);
         form.setValue("username", res.username);
         form.setValue("phone", res.phone);
         form.setValue("email", res.email);
-        setInitialFormValues(form.getValues());
-      });
+        setInitialFormValues({
+          email: res.email,
+          username: res.username,
+          phone: res.phone,
+          currentPassword: undefined,
+          newPassword: undefined,
+          confirmPassword: undefined,
+        })
+      }).catch((err) => {
+        toast.error('Something went wrong. Please try again later.');
+      }).finally(() => {
+        setLoadSkeleton(false)
+      }); 
   }, []);
 
   useEffect(() => {
@@ -69,9 +87,11 @@ const AllPredictionsPage = () => {
   const updatePassword = async (data: z.infer<typeof formSchema>) => {
     try {
       if (!isUpdated) {
-        console.log("Form values have not been updated.");
+        toast("Form values have not been updated.");
         return;
       }
+
+      setLoading(true);
 
       const res = await fetch("/api/me", {
         method: "PATCH",
@@ -80,13 +100,13 @@ const AllPredictionsPage = () => {
 
       const resData = await res.json();
       if (res.ok) {
-        alert("password updated successfully");
-        console.log("res", resData);
+        toast.success("Credentials updated successfully");
+        setInitialFormValues(form.getValues())
       } else {
         if (res.status === 404) {
           const message = resData.message[0] as z.ZodIssue;
           message.path.forEach((path) => {
-            console.log(path, message.message)
+            console.log(path, message.message);
             form.setError(path as keyof z.infer<typeof formSchema>, {
               message: message.message,
             });
@@ -94,9 +114,13 @@ const AllPredictionsPage = () => {
         }
       }
     } catch (error) {
-      console.error(error);
+      toast.error('Could not update credentials. Please try again.');
+    } finally {
+      setLoading(false);
     }
   };
+
+  if(loadSkeleton) return <Loading/>
 
   return (
     <div className="flex flex-col gap-4">
@@ -114,11 +138,12 @@ const AllPredictionsPage = () => {
 
         <div className="flex items-center gap-3">
           <Button
-            className="font-bold bg-[#1A7B2D] text-white disabled:bg-[#1A7B2D]/70"
+            className="font-bold bg-[#1A7B2D] text-white disabled:bg-[#1A7B2D]/70 flex items-center gap-2"
             type="submit"
             form="account-form"
-            disabled={!isUpdated}
+            disabled={!isUpdated || loading}
           >
+            {loading && <LucideLoader2 className="animate-spin " size={16} />}
             Update
           </Button>
         </div>
@@ -217,4 +242,4 @@ const AllPredictionsPage = () => {
   );
 };
 
-export default AllPredictionsPage;
+export default AccountPage;

@@ -10,10 +10,10 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import Loading from "./loading";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useLayoutEffect, useState } from "react";
 import { ComparisonType } from "@/types/comparison";
 import PaginationComponent from "@/app/components/pagination";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import useSWR from "swr";
 
 const fetchData = async (
@@ -23,15 +23,12 @@ const fetchData = async (
   totalPages: number;
   totaItems: number;
 }> => {
-  const res = await fetch(
-    url,
-    {
-      method: "GET",
-      next: {
-        revalidate: 0,
-      },
-    }
-  );
+  const res = await fetch(url, {
+    method: "GET",
+    next: {
+      revalidate: 0,
+    },
+  });
 
   if (!res.ok) {
     // This will activate the closest `error.js` Error Boundary
@@ -44,14 +41,28 @@ const fetchData = async (
 const AllComparisonPage = async () => {
   const searchParams = useSearchParams();
 
-  const { data, isLoading } = useSWR(`http://localhost:3000/api/csv/comparison?${searchParams.toString()}`, fetchData)
+  const router = useRouter();
 
-  if(isLoading) return <Loading/>
+  useEffect(() => {
+    const page = searchParams.get("page");
+    const query = new URLSearchParams(searchParams);
+    console.log(query);
+    if (!page || page === "") {
+      query.set("page", "1");
+      router.replace(`?${query.toString()}`);
+    }
+  }, [router, searchParams]);
+  const { data, isLoading } = useSWR(
+    `http://localhost:3000/api/csv/comparison?${searchParams.toString()}`,
+    fetchData
+  );
+
+  if (isLoading) return <Loading />;
 
   return (
     <Suspense fallback={<Loading />}>
       <div className="flex flex-col bg-white p-8 rounded-2xl gap-8">
-        <Table>
+      <Table className="min-h-[50vh]">
           <TableHeader className="[&_tr]:border-t-0">
             <TableRow>
               <TableHead>Number</TableHead>
@@ -61,18 +72,26 @@ const AllComparisonPage = async () => {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {data?.results.map((item) => (
+            {data?.results.length === 0 ? (
               <TableRow>
-                <TableCell className="font-bold">{item.number}</TableCell>
-                <TableCell>{item.wins}</TableCell>
-                <TableCell>{item.losses}</TableCell>
-                <TableCell className="font-bold">{item.ratio}</TableCell>
+                <TableCell colSpan={4} className="text-center">
+                  No results found
+                </TableCell>
               </TableRow>
-            ))}
+            ) : (
+              data?.results.map((item) => (
+                <TableRow key={item.number}>
+                  <TableCell className="font-bold">{item.number}</TableCell>
+                  <TableCell>{item.wins}</TableCell>
+                  <TableCell>{item.losses}</TableCell>
+                  <TableCell className="font-bold">{item.ratio}</TableCell>
+                </TableRow>
+              ))
+            )}
           </TableBody>
         </Table>
       </div>
-      <PaginationComponent totalPages={(data?.totalPages ?? 1)} />
+      <PaginationComponent totalPages={data?.totalPages ?? 1} />
     </Suspense>
   );
 };

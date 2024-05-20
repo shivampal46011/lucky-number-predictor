@@ -16,7 +16,7 @@ const Sidebar = () => {
       </div>
       <div className="flex flex-col gap-3">
         {tabs.map((item) => (
-          <Link href={`${item.path}?page=1&items=5`} key={item.name}>
+          <Link href={`${item.path}`} key={item.name}>
             <Button className={`flex justify-start gap-2 w-full`} variant={pathname === item.path ? 'secondary' : 'default'}>
                 <img src={item.icon} alt="" /> {item.name}
             </Button>

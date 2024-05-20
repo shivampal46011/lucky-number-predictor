@@ -2,12 +2,40 @@ import { NextRequest, NextResponse } from "next/server";
 import { PythonShell } from "python-shell";
 import { cwd } from "process";
 import path from "path";
+import { getServerSession } from "next-auth";
+import prisma from '@/lib/prisma'
+
+interface InputDataItem {
+  number: string;
+  wins: number;
+  losses: number;
+  ratio: string;
+}
+
+export const dynamic = "force-dynamic";
+
 
 export const GET = async (req: NextRequest) => {
   try {
+
+    const session = await getServerSession();
+    if (!session?.user) {
+      return NextResponse.redirect(`${req.nextUrl.origin}/auth/signin`);
+    }
+
+    const user = await prisma.user.findUnique({
+      where: {
+        email: session?.user.email!,
+      },
+    });
+
+    if (!user) {
+      return NextResponse.redirect(`${req.nextUrl.origin}/auth/signin`);
+    }
     const searchParams = new URL(req.url).searchParams;
     const page = parseInt(searchParams.get("page") || "1", 10);
     const itemsPerPage = parseInt(searchParams.get("items") || "10", 10);
+    const search = searchParams.get("search") || "";
 
     const pyinstanceResult = await new Promise((resolve, reject) => {
       const pyinstance = new PythonShell(
@@ -19,12 +47,27 @@ export const GET = async (req: NextRequest) => {
       pyinstance.end((err) => reject(err));
     });
 
-    const data = JSON.parse(pyinstanceResult as string);
-    const totalItems = data.length;
-    const totalPages = Math.ceil(totalItems / itemsPerPage);
+    let data: InputDataItem[] = JSON.parse(pyinstanceResult as string);
+    let totalItems = data.length;
+    let totalPages = Math.ceil(totalItems / itemsPerPage);
     const startIndex = (page - 1) * itemsPerPage;
     const endIndex = startIndex + itemsPerPage;
-    const paginatedData = data.slice(startIndex, endIndex);
+    let paginatedData = data.slice(startIndex, endIndex);
+
+    if (search && search !== "") {
+      data = data.filter((item) => {
+        return (
+          item.losses.toString().includes(search) ||
+          item.wins.toString().includes(search) ||
+          item.ratio.includes(search) ||
+          item.number.toString().includes(search)
+        );
+      });
+
+      totalItems = data.length;
+      totalPages = Math.ceil(totalItems / itemsPerPage);
+      paginatedData = data.slice(startIndex, endIndex);
+    }
 
     return NextResponse.json({
       results: paginatedData,

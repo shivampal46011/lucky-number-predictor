@@ -1,4 +1,4 @@
-'use client'
+"use client";
 import {
   Pagination,
   PaginationContent,
@@ -13,10 +13,14 @@ import { useEffect, useState } from "react";
 
 const PaginationComponent = ({ totalPages }: { totalPages: number }) => {
   const [disableButton, setDisableButton] = useState<
-    "" | "next" | "previous" | "elipse"
-  >("");
+    "" | "next" | "previous" | "elipse" | "both"
+  >(totalPages === 0 ? "both" : "");
   const [pageIndexes, setPagesIndexes] = useState<number[] | []>([]);
   const [disabeElipse, setDisableElipse] = useState<boolean>(false);
+
+  useEffect(() => {
+    setDisableButton("both");
+  }, [totalPages]);
 
   const router = useRouter();
   const nextSearchParam = useSearchParams();
@@ -30,12 +34,20 @@ const PaginationComponent = ({ totalPages }: { totalPages: number }) => {
 
   const handlePreviousButton = () => {
     const page = Number(searchParams.get("page"));
+    if (page === 1) {
+      setDisableButton("previous");
+      return;
+    }
     searchParams.set("page", (page - 1).toString());
     setSearchParams(searchParams);
   };
 
   const handleNextButton = () => {
     const page = Number(searchParams.get("page"));
+    if (page === totalPages) {
+      setDisableButton("next");
+      return;
+    }
     searchParams.set("page", (page + 1).toString());
     setSearchParams(searchParams);
   };
@@ -105,7 +117,7 @@ const PaginationComponent = ({ totalPages }: { totalPages: number }) => {
   return (
     <Pagination>
       <PaginationContent>
-        {disableButton !== "previous" && (
+        {disableButton !== "previous" && disableButton !== "both" && (
           <PaginationItem
             onClick={() => handlePreviousButton()}
             className="cursor-pointer"
@@ -113,8 +125,8 @@ const PaginationComponent = ({ totalPages }: { totalPages: number }) => {
             <PaginationPrevious />
           </PaginationItem>
         )}
-        {pageIndexes.map((value) => (
-          <PaginationItem className="cursor-pointer">
+        {pageIndexes.map((value, i) => (
+          <PaginationItem key={`pagination-${i}`} className="cursor-pointer">
             <PaginationLink
               isActive={isActiveIndex(value)}
               onClick={() => handleJumpOnIndex(value)}
@@ -130,7 +142,7 @@ const PaginationComponent = ({ totalPages }: { totalPages: number }) => {
           </PaginationItem>
         )}
 
-        {disableButton !== "next" && (
+        {disableButton !== "next" && disableButton !== "both" && (
           <PaginationItem
             onClick={() => handleNextButton()}
             className="cursor-pointer"

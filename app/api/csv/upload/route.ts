@@ -8,19 +8,28 @@ import { getServerSession } from "next-auth";
 import { PythonShell } from "python-shell";
 import { argv, cwd } from "process";
 
+export const dynamic = "force-dynamic";
+
+
 // Define the allowed file extensions
 const allowedExtensions = [".csv"];
 
 // Define the POST handler for the file upload
 export const POST = async (req: NextRequest) => {
   const session = await getServerSession();
-  const user = await prisma.user.findFirst({
-    where: { email: session?.user.email! },
-  });
-  if (!user) {
+  if (!session?.user) {
     return NextResponse.redirect(`${req.nextUrl.origin}/auth/signin`);
   }
 
+  const user = await prisma.user.findUnique({
+    where: {
+      email: session?.user.email!,
+    },
+  });
+
+  if (!user) {
+    return NextResponse.redirect(`${req.nextUrl.origin}/auth/signin`);
+  }
   const formData = await req.formData();
   const file = formData.get("file")?.valueOf() as File;
   const inputData = formData.get("inputData");

@@ -1,22 +1,19 @@
 import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth";
-import { getSession } from "next-auth/react";
 import { NextRequest, NextResponse } from "next/server";
-import { authOptions } from "../auth/[...nextauth]/route";
 import { z } from "zod";
 import bcryptjs from "bcryptjs";
 
 export const GET = async (req: NextRequest) => {
   try {
-    const session = await getServerSession(authOptions);
-    console.log(session)
-    if (!session) {
+    const session = await getServerSession();
+    if (!session?.user) {
       return NextResponse.redirect(`${req.nextUrl.origin}/auth/signin`);
     }
 
     const user = await prisma.user.findUnique({
       where: {
-        id: session?.user.id,
+        email: session?.user.email!,
       },
     });
 
@@ -49,24 +46,23 @@ const updatePasswordSchema = z.object({
 
 export const PATCH = async (req: NextRequest) => {
   try {
-    const parsedBody = await req.json();
-    console.log(parsedBody)
-    const validatedbody = updatePasswordSchema.parse(parsedBody);
-    const session = await getServerSession(authOptions);
-    console.log(session)
+    const session = await getServerSession();
     if (!session) {
       return NextResponse.redirect(`${req.nextUrl.origin}/auth/signin`);
     }
 
     const user = await prisma.user.findUnique({
       where: {
-        id: session?.user.id,
+        email: session?.user.email!,
       },
     });
 
     if (!user) {
       return NextResponse.redirect(`${req.nextUrl.origin}/auth/signin`);
     }
+    const parsedBody = await req.json();
+    console.log(parsedBody)
+    const validatedbody = updatePasswordSchema.parse(parsedBody);
 
     if (
       validatedbody.newPassword &&
