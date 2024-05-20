@@ -55,7 +55,7 @@ const AllPredictionsPage = () => {
     }
   }, [router, searchParams]);
   
-  const { data, isLoading, isValidating } = useSWR(`http://localhost:3000/api/csv?${searchParams.toString()}`, fetchData)
+  const { data, isLoading, isValidating } = useSWR(`${process.env.BASE_URL}/api/csv?${searchParams.toString()}`, fetchData)
   if(isValidating) return <Loading/>
   
   return (

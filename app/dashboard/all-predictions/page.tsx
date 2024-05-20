@@ -50,7 +50,7 @@ const AllPredictionsPage = async () => {
   const router = useRouter();
 
   const { data, isLoading } = useSWR(
-    `http://localhost:3000/api/predictions?${searchParams.toString()}`,
+    `${process.env.BASE_URL}/api/predictions?${searchParams.toString()}`,
     fetchData
   );
 

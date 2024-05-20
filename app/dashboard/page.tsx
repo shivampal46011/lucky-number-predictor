@@ -29,7 +29,7 @@ interface dashboardResponse {
 }
 
 const fetchData = async (): Promise<dashboardResponse> => {
-  const res = await fetch("http://localhost:3000/api/dashboard", {
+  const res = await fetch(`${process.env.BASE_URL}/api/dashboard`, {
     method: "GET",
     next: {
       revalidate: 0,
