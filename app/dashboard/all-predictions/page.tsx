@@ -17,7 +17,6 @@ import { useSearchParams } from "next/navigation";
 import useSWR from "swr";
 import { Prediction } from "@prisma/client";
 import { useRouter } from "next/navigation";
-import { headers } from "next/headers";
 
 const fetchData = async (
   url: string
@@ -35,7 +34,6 @@ const fetchData = async (
     next: {
       revalidate: 0,
     },
-    headers: headers()
   });
 
   if (!res.ok) {
@@ -46,7 +44,7 @@ const fetchData = async (
   return res.json();
 };
 
-const AllPredictionsPage = async () => {
+const AllPredictionsPage = () => {
   const searchParams = useSearchParams();
 
   const router = useRouter();
