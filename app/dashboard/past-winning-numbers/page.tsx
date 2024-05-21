@@ -13,6 +13,7 @@ import { PastDataResponse } from "@/types/past-data";
 import PaginationComponent from "@/app/components/pagination";
 import { useRouter, useSearchParams } from "next/navigation";
 import useSWR from "swr";
+import { headers } from "next/headers";
 
 const fetchData = async (
   url: string
@@ -28,6 +29,7 @@ const fetchData = async (
       next: {
         revalidate: 0,
       },
+      headers: headers(),
     }
   );
 
