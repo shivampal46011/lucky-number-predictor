@@ -11,9 +11,9 @@ import {
 } from "@/components/ui/select";
 
 const AllPredictionPageHeader = () => {
+  const searchparams = useSearchParams()
   const router = useRouter();
-  const baseurl = typeof window !== "undefined" ? window.location.origin : process.env.BASE_URL;
-  const searchParams = new URL(baseurl).searchParams;
+  const searchParams = new URLSearchParams(searchparams)
   const nextSearchParams = useSearchParams();
 
   const [searchTerm, setSearchTerm] = useState(nextSearchParams.get("search") || "");

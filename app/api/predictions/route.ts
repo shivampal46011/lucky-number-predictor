@@ -7,9 +7,14 @@ import Anthropic from "@anthropic-ai/sdk";
 import { PythonShell } from "python-shell";
 import path from "path";
 import { cwd } from "process";
+import { authOptions } from "@/lib/authoptions";
 
 export const GET = async (req: NextRequest) => {
   try {
+    const session = await getServerSession(authOptions);
+    if (!session) {
+      return NextResponse.redirect(`${req.nextUrl.origin}/auth/signin`);
+    }
     const searchParams = new URL(req.url).searchParams;
     const page = parseInt(searchParams.get("page") || "1");
     const itemsPerPage = parseInt(searchParams.get("items") || "5", 10);
@@ -68,7 +73,7 @@ let luckyNumbers: number[] = [];
 
 export const POST = async (req: NextRequest) => {
   try {
-    const session = await getServerSession();
+    const session = await getServerSession(authOptions);
     if (!session?.user) {
       return NextResponse.redirect(`${req.nextUrl.origin}/auth/signin`);
     }
@@ -105,9 +110,9 @@ export const POST = async (req: NextRequest) => {
           role: "user",
           content: `${pyinstanceResult}\n\nPreviously predicted lucky numbers: ${luckyNumbers
             .map((number) => `"${number.toString()}"`)
-            .join(", ")}\n\nUser detail: ${validatedbody.detail}\n\nRequest type: ${
-            validatedbody.type
-          }`,
+            .join(", ")}\n\nUser detail: ${
+            validatedbody.detail
+          }\n\nRequest type: ${validatedbody.type}`,
         },
       ],
     });
@@ -125,9 +130,12 @@ export const POST = async (req: NextRequest) => {
     console.log("lucky number", luckyNumberPredicted);
 
     const score = await new Promise((resolve, reject) => {
-      const pyinstance = new PythonShell(path.join(cwd(), "python", "score.py"), {
-        args: [luckyNumberPredicted],
-      });
+      const pyinstance = new PythonShell(
+        path.join(cwd(), "python", "score.py"),
+        {
+          args: [luckyNumberPredicted],
+        }
+      );
       pyinstance.on("message", function (message) {
         console.log("score message", message);
         const result = JSON.parse(message);

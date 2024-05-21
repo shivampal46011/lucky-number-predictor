@@ -53,7 +53,7 @@ const AllComparisonPage = async () => {
     }
   }, [router, searchParams]);
   const { data, isLoading } = useSWR(
-    `${process.env.BASE_URL}/api/csv/comparison?${searchParams.toString()}`,
+    `${process.env.NEXT_PUBLIC_BASE_URL}/api/csv/comparison?${searchParams.toString()}`,
     fetchData
   );
 

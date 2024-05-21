@@ -7,6 +7,7 @@ import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { PythonShell } from "python-shell";
 import { argv, cwd } from "process";
+import { authOptions } from "@/lib/authoptions";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ const allowedExtensions = [".csv"];
 
 // Define the POST handler for the file upload
 export const POST = async (req: NextRequest) => {
-  const session = await getServerSession();
+  const session = await getServerSession(authOptions);
   if (!session?.user) {
     return NextResponse.redirect(`${req.nextUrl.origin}/auth/signin`);
   }

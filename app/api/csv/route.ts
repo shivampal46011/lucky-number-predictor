@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { PythonShell } from "python-shell";
 import { cwd } from "process";
 import path from "path";
+import { authOptions } from "@/lib/authoptions";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ interface InputDataItem {
 
 export const GET = async (req: NextRequest) => {
   try {
-    const session = await getServerSession();
+    const session = await getServerSession(authOptions);
     if (!session?.user) {
       return NextResponse.redirect(`${req.nextUrl.origin}/auth/signin`);
     }

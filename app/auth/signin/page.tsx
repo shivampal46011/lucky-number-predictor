@@ -18,6 +18,7 @@ import { Inter } from "next/font/google";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { LucideLoaderCircle } from "lucide-react";
+import { toast } from "sonner";
 
 const InterFont = Inter({ weight: ['700'], subsets: ['latin'] })
 
@@ -39,11 +40,17 @@ const SigninPage = () => {
   const onSubmit = async (data: z.infer<typeof formSchema>) => {
     try {
       setLoading(true)
-      await signIn("credentials", {
+      const res = await signIn("credentials", {
         ...data,
         redirect: false
       });
-      router.push('/dashboard')
+      if(res?.ok) {
+        router.push("/dashboard")
+      } else if (res?.status === 401) {
+        toast('Invalid username or password')
+        form.setError('username', { message: 'Invalid username' })
+        form.setError('password', { message: 'Invalid password' })
+      }
     } catch (error) {
       console.log(error);
     } finally {

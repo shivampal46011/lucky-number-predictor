@@ -8,9 +8,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import LoadingSkeleton from "./loading";
 import { Prediction } from "@prisma/client";
-
-export const dynamic = "force-dynamic";
-
+import { headers } from "next/headers";
 
 interface dashboardResponse {
   totalPredictions: number;
@@ -29,14 +27,17 @@ interface dashboardResponse {
 }
 
 const fetchData = async (): Promise<dashboardResponse> => {
-  const res = await fetch(`${process.env.BASE_URL}/api/dashboard`, {
-    method: "GET",
-    next: {
-      revalidate: 0,
-    },
-  });
-
-
+  const res = await fetch(
+    `${process.env.NEXT_PUBLIC_BASE_URL}/api/dashboard`,
+    {
+      method: "GET",
+      next: {
+        revalidate: 0,
+      },
+      headers: headers()
+    }
+  );
+  console.log(res.redirected);
   if (!res.ok) {
     // This will activate the closest `error.js` Error Boundary
     throw new Error("Failed to fetch data");
@@ -45,6 +46,7 @@ const fetchData = async (): Promise<dashboardResponse> => {
   const data = await res.json();
   return data;
 };
+
 
 const DashboardPage = async () => {
   const data: dashboardResponse = await fetchData();

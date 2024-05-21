@@ -4,6 +4,7 @@ import { cwd } from "process";
 import path from "path";
 import { getServerSession } from "next-auth";
 import prisma from '@/lib/prisma'
+import { authOptions } from "@/lib/authoptions";
 
 interface InputDataItem {
   number: string;
@@ -18,7 +19,7 @@ export const dynamic = "force-dynamic";
 export const GET = async (req: NextRequest) => {
   try {
 
-    const session = await getServerSession();
+    const session = await getServerSession(authOptions);
     if (!session?.user) {
       return NextResponse.redirect(`${req.nextUrl.origin}/auth/signin`);
     }

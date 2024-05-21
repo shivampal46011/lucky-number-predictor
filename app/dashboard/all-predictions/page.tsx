@@ -50,20 +50,21 @@ const AllPredictionsPage = async () => {
   const router = useRouter();
 
   const { data, isLoading } = useSWR(
-    `${process.env.BASE_URL}/api/predictions?${searchParams.toString()}`,
+    `${
+      process.env.NEXT_PUBLIC_BASE_URL
+    }/api/predictions?${searchParams.toString()}`,
     fetchData
   );
 
   useEffect(() => {
     const page = searchParams.get("page");
     const query = new URLSearchParams(searchParams);
-    console.log(query)
+    console.log(query);
     if (!page || page === "") {
       query.set("page", "1");
       router.replace(`?${query.toString()}`);
     }
   }, [router, searchParams]);
-
 
   if (isLoading) return <Loading />;
 
@@ -80,7 +81,7 @@ const AllPredictionsPage = async () => {
             </TableRow>
           </TableHeader>
           <TableBody>
-          {data?.results.length === 0 && (
+            {data?.results.length === 0 && (
               <TableRow>
                 <TableCell colSpan={4} className="text-center">
                   No results found

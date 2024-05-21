@@ -1,24 +1,15 @@
 import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { authOptions } from "@/lib/authoptions";
 
 export const dynamic = "force-dynamic";
 
-
 export const GET = async (req: NextRequest) => {
   try {
-    const session = await getServerSession();
-    if (!session?.user) {
-      return NextResponse.redirect(`${req.nextUrl.origin}/auth/signin`);
-    }
 
-    const user = await prisma.user.findUnique({
-      where: {
-        email: session?.user.email!,
-      },
-    });
-
-    if (!user) {
+    const session = await getServerSession(authOptions);
+    if (!session) {
       return NextResponse.redirect(`${req.nextUrl.origin}/auth/signin`);
     }
 
@@ -65,6 +56,14 @@ export const GET = async (req: NextRequest) => {
       },
       take: 5
     });
+
+    console.log({
+      totalPredictions,
+      todaysPredictions,
+      typesOfPredictions,
+      last15DaysPredictions,
+      last5DaysPredictions,
+    })
 
     return NextResponse.json({
       totalPredictions,

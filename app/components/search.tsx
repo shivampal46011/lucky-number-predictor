@@ -4,9 +4,11 @@ import { debounce } from 'lodash';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 const SearchWithDebounce = () => {
+
+  const searchparams = useSearchParams()
+
   const router = useRouter();
-  const baseurl = typeof window !== 'undefined' ? window.location.origin : process.env.BASE_URL;
-  const searchParams = new URL(baseurl).searchParams;
+  const searchParams = new URLSearchParams(searchparams)
   const nextSearchParams = useSearchParams();
   const [searchTerm, setSearchTerm] = useState(nextSearchParams.get('search') || '');
 

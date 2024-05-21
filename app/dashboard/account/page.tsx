@@ -21,6 +21,7 @@ import * as loadash from "lodash";
 import { LucideLoader2 } from "lucide-react";
 import Loading from "./loading";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 
 const formSchema = z.object({
   username: z.string().min(2).max(50).optional(),
@@ -32,7 +33,6 @@ const formSchema = z.object({
 });
 
 const AccountPage = () => {
-
   const [loadSkeleton, setLoadSkeleton] = useState(true);
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -51,7 +51,7 @@ const AccountPage = () => {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    setLoadSkeleton(true)
+    setLoadSkeleton(true);
     fetch("/api/me")
       .then((res) => res.json())
       .then((res: User) => {
@@ -65,12 +65,14 @@ const AccountPage = () => {
           currentPassword: undefined,
           newPassword: undefined,
           confirmPassword: undefined,
-        })
-      }).catch((err) => {
-        toast.error('Something went wrong. Please try again later.');
-      }).finally(() => {
-        setLoadSkeleton(false)
-      }); 
+        });
+      })
+      .catch((err) => {
+        toast.error("Something went wrong. Please try again later.");
+      })
+      .finally(() => {
+        setLoadSkeleton(false);
+      });
   }, []);
 
   useEffect(() => {
@@ -83,6 +85,8 @@ const AccountPage = () => {
     );
     setIsUpdated(isFormUpdated);
   }, [form.watch()]);
+
+  const route = useRouter();
 
   const updatePassword = async (data: z.infer<typeof formSchema>) => {
     try {
@@ -101,7 +105,11 @@ const AccountPage = () => {
       const resData = await res.json();
       if (res.ok) {
         toast.success("Credentials updated successfully");
-        setInitialFormValues(form.getValues())
+        setInitialFormValues(form.getValues());
+        signOut().then((res) => {
+          route.push("/auth/signin");
+          toast.success("Pls signin again as you updated you're credentials")
+        });
       } else {
         if (res.status === 404) {
           const message = resData.message[0] as z.ZodIssue;
@@ -114,13 +122,13 @@ const AccountPage = () => {
         }
       }
     } catch (error) {
-      toast.error('Could not update credentials. Please try again.');
+      toast.error("Could not update credentials. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
-  if(loadSkeleton) return <Loading/>
+  if (loadSkeleton) return <Loading />;
 
   return (
     <div className="flex flex-col gap-4">

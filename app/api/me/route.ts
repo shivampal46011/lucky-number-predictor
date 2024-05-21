@@ -3,10 +3,13 @@ import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import bcryptjs from "bcryptjs";
+import { authOptions } from "@/lib/authoptions";
+
+
 
 export const GET = async (req: NextRequest) => {
   try {
-    const session = await getServerSession();
+    const session = await getServerSession(authOptions);
     if (!session?.user) {
       return NextResponse.redirect(`${req.nextUrl.origin}/auth/signin`);
     }
@@ -137,7 +140,7 @@ export const PATCH = async (req: NextRequest) => {
       });
     }
 
-    return NextResponse.json({ message: "updates has been made" });
+    return NextResponse.json({ message: "credentials updated successfully" });
   } catch (error) {
     console.log(error);
     if (error instanceof z.ZodError) {
