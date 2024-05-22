@@ -201,6 +201,7 @@ const Home = () => {
                 onClick={() => {
                   setShowPrediction(false);
                   setPrediction(undefined);
+                  setDetail('')
                 }}
               >
                 Try Again
