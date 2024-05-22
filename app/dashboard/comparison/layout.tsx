@@ -14,7 +14,7 @@ const ComparisonLayout = ({ children }: { children: ReactNode }) => {
 
         <div className="flex items-center gap-3">
           <SearchWithDebounce />
-          <Link href={'/dashboard/add-prediction'}>
+          <Link href={'/dashboard/add-past-winnings'}>
             <Button variant={"outline"} className="font-bold">
               Add Past Winning Number
             </Button>
