@@ -147,14 +147,7 @@ const Home = () => {
               <button
                 className="flex items-center gap-2 bg-[#FFE08B] disabled:bg-[#FFE08B]/70 px-6 py-2 font-bold w-fit"
                 onClick={() => getPrediction()}
-                disabled={
-                  loading ||
-                  detail === "" ||
-                  !detail ||
-                  (type === "DREAM" && detail.length < 5) ||
-                  (type === "NAME" && detail.split(" ")[0] === "") ||
-                  detail.split(" ")[1] === ""
-                }
+                disabled={loading}
               >
                 {loading && (
                   <LucideLoaderCircle className="animate-spin w-4 h-4" />
