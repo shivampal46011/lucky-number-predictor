@@ -77,11 +77,12 @@ export const POST = async (req: NextRequest) => {
     const parsedBody = await req.json();
     const validatedbody = createPredictionValidation.parse(parsedBody);
 
-    const pyinstanceResult = await new Promise((resolve, reject) => {
+    const oldWinningNumbers: number[] = await new Promise((resolve, reject) => {
       const pyinstance = new PythonShell(
         path.join(cwd(), "python", "convertToText.py")
       );
       pyinstance.on("message", function (message) {
+        console.log(message)
         resolve(message);
       });
       pyinstance.end((err) => reject(err));
@@ -90,25 +91,24 @@ export const POST = async (req: NextRequest) => {
     const anthropicRes = await anthropic.messages.create({
       model: "claude-3-sonnet-20240229",
       max_tokens: 1024,
-      system: `You are an AI assistant that generates lucky numbers and their explanations based on numerological significance. You will receive a CSV data file, a list of previously predicted lucky numbers, and a user's detail. Your task is to analyze the CSV data and choose a number from the csv no random value is allowed to choose, then use numerology to generate the most suitable lucky number for the given user's detail from given csv. Provide a response in the following format: "number=123 and message=Whatever_explanation_will_be_for_number". Do not provide any personalized explanations or calculations of numbers.`,
+      system: `You are an AI assistant that generates lucky numbers and their explanations based on numerological significance. You will receive a CSV data file, a list of previously predicted lucky numbers, and a user's detail. Your task is to analyze the CSV data and choose a number from the csv no random value is allowed to choose, then use numerology to generate the most suitable lucky number for the given user's detail from given csv. Provide a response in the following format: "number=123 and message=Whatever_explanation_will_be_for_number". Do not provide any personalized explanations or calculations of numbers. and try to not use the already used numbers which are this :- ${luckyNumbers.map((item) => item.toString()).join(', ')}`,
       messages: [
         {
           role: "user",
-          content: `${pyinstanceResult}\n\nPreviously predicted lucky numbers: ${luckyNumbers
-            .map((number) => `"${number.toString()}"`)
-            .join(", ")}\n\nUser detail: ${
+          content: `${oldWinningNumbers}\n\nUser detail: ${
             validatedbody.detail
           }\n\nRequest type: ${validatedbody.type}`,
         },
       ],
     });
-
+    console.log(`You are an AI assistant that generates lucky numbers and their explanations based on numerological significance. You will receive a CSV data file, a list of previously predicted lucky numbers, and a user's detail. Your task is to analyze the CSV data and choose a number from the csv no random value is allowed to choose, then use numerology to generate the most suitable lucky number for the given user's detail from given csv. Provide a response in the following format: "number=123 and message=Whatever_explanation_will_be_for_number". Do not provide any personalized explanations or calculations of numbers. and try to not use the already used numbers which are this :- ${luckyNumbers.map((item) => item.toString()).join(', ')}`)
+    console.log(anthropicRes)
     const message = anthropicRes.content[0].text.split("and message=")[1];
     const luckyNumberPredicted = anthropicRes.content[0].text
       .split("number=")[1]
       .split(" ")[0];
     luckyNumbers.push(Number(luckyNumberPredicted));
-    if (luckyNumbers.length > 100) {
+    if (luckyNumbers.length > 50) {
       luckyNumbers.shift();
     }
 
