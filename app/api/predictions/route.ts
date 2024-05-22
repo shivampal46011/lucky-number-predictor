@@ -73,20 +73,6 @@ let luckyNumbers: number[] = [];
 
 export const POST = async (req: NextRequest) => {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.redirect(`${req.nextUrl.origin}/auth/signin`);
-    }
-
-    const user = await prisma.user.findUnique({
-      where: {
-        email: session?.user.email!,
-      },
-    });
-
-    if (!user) {
-      return NextResponse.redirect(`${req.nextUrl.origin}/auth/signin`);
-    }
 
     const parsedBody = await req.json();
     const validatedbody = createPredictionValidation.parse(parsedBody);
@@ -152,7 +138,6 @@ export const POST = async (req: NextRequest) => {
         prediction: message,
         detail: validatedbody.detail,
         score: score as string,
-        userId: user.id,
       },
     });
 

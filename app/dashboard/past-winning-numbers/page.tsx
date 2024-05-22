@@ -14,6 +14,8 @@ import PaginationComponent from "@/app/components/pagination";
 import { useRouter, useSearchParams } from "next/navigation";
 import useSWR from "swr";
 
+
+
 const fetchData = async (
   url: string
 ): Promise<{

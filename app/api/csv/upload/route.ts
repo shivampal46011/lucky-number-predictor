@@ -9,8 +9,6 @@ import { PythonShell } from "python-shell";
 import { argv, cwd } from "process";
 import { authOptions } from "@/lib/authoptions";
 
-export const dynamic = "force-dynamic";
-
 
 // Define the allowed file extensions
 const allowedExtensions = [".csv"];

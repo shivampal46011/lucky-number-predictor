@@ -6,8 +6,6 @@ import { cwd } from "process";
 import path from "path";
 import { authOptions } from "@/lib/authoptions";
 
-export const dynamic = "force-dynamic";
-
 
 interface InputDataItem {
   number: string;

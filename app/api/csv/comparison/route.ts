@@ -13,7 +13,6 @@ interface InputDataItem {
   ratio: string;
 }
 
-export const dynamic = "force-dynamic";
 
 
 export const GET = async (req: NextRequest) => {
