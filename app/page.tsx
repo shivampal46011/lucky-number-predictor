@@ -52,7 +52,7 @@ const Home = () => {
         />
         {!showPrediction ? (
           <div className="flex flex-col items-end justify-evenly lg:p-14 max-lg:py-16 gap-8 max-lg:mt-[150px]">
-            <div className="flex flex-col gap-2 lg:w-4/5">
+            <div className="flex flex-col gap-2 lg:w-3/4">
               <div>
                 <h1 className="text-4xl font-bold text-white">
                   Ask the Island Prophet
@@ -163,7 +163,7 @@ const Home = () => {
                 Island Prophet Predicts{" "}
               </h1>
               <p className="font-bold text-[#FDD885]">
-                In the context of a dream about dead birds and animals, consider
+                In the context of a {type.toLowerCase()} about {detail}, consider
                 the following three-digit owing three-digit numbers:
               </p>
             </div>
