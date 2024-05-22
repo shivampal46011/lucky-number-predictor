@@ -10,7 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { LucideLoader2 } from "lucide-react";
+import { LucideDelete, LucideLoader2, LucideTrash, LucideTrash2 } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -183,10 +183,11 @@ const AddPastWinnings = () => {
               )}
             </Fragment>
           ) : (
-            <div className="grid grid-cols-3 gap-2 py-16">
+            <div className="grid grid-cols-4 place-items-start gap-2 py-16">
               <span className="col-span-1">Winning Number</span>
               <span className="col-span-1">Date & Time</span>
               <span className="col-span-1">Win/Loss</span>
+              <span className="col-span-1"></span>
               {inputData.map((data, index) => (
                 <Fragment key={index}>
                   <Input
@@ -219,6 +220,18 @@ const AddPastWinnings = () => {
                       <SelectItem value="loss">Loss</SelectItem>
                     </SelectContent>
                   </Select>
+                  
+
+                  <LucideTrash2
+                    size={24}
+                    className="my-auto"
+                    onClick={() =>
+                      setInputData((prev) => {
+                        return prev.filter((item, i) => i !== index);
+                      })
+                    }
+                  />
+          
                 </Fragment>
               ))}
               <div
