@@ -56,11 +56,18 @@ const DashboardPage = async () => {
       <div className="grid grid-cols-4 gap-8 ">
         <div className="col-span-4 flex justify-between items-center">
           <h1 className="font-bold text-3xl">Dashboard</h1>
+          <div className="flex gap-4">
+          <Link href={"/dashboard/prompt"}>
+            <Button variant={"outline"} className="font-bold">
+              Edit prompt
+            </Button>
+          </Link>
           <Link href={"/dashboard/add-past-winnings"}>
             <Button variant={"outline"} className="font-bold">
               Add Past Winning Numbers
             </Button>
           </Link>
+          </div>
         </div>
         <div className="col-span-1">
           <DashboardCardPredictions data={data.totalPredictions} />
