@@ -37,7 +37,7 @@ const Last5PredictionsTable = ({ data }: Props) => {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {data.map((item) => (
+          {data?.map((item) => (
             <TableRow key={item.id}>
               <TableCell className="font-medium">
               <span

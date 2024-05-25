@@ -21,7 +21,7 @@ const DashboardCardPredictionsLast15Days = ({ data }: Props) => {
     labels: ['Red', 'Blue', 'Cyan'],
     datasets: [
       {
-        data: [data.dream, data.name, data.dob],
+        data: [data?.dream, data?.name, data?.dob],
         backgroundColor: ['#FF6249', '#5C6DFF', '#18BAFF'],
         hoverBackgroundColor: ['#FF6249', '#5C6DFF', '#18BAFF'],
       },

@@ -16,15 +16,15 @@ const DashboardCardTypesOfPredictions = ({ data }: Props) => {
       <div className="flex flex-col">
         <div className="border-b border-[#EAEAEA] flex justify-between py-1">
           <span>Name</span>
-          <span className="font-bold">{data.name}</span>
+          <span className="font-bold">{data?.name}</span>
         </div>
         <div className="border-b border-[#EAEAEA] flex justify-between py-1">
           <span>Date of Birth</span>
-          <span className="font-bold">{data.dob}</span>
+          <span className="font-bold">{data?.dob}</span>
         </div>
         <div className="border-b border-[#EAEAEA] flex justify-between py-1">
           <span>Dream</span>
-          <span className="font-bold">{data.dream}</span>
+          <span className="font-bold">{data?.dream}</span>
         </div>
       </div>
     </div>
