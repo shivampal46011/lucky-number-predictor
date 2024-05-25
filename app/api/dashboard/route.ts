@@ -14,13 +14,21 @@ export const GET = async (req: NextRequest) => {
 
     const totalPredictions = await prisma?.prediction.count();
 
+    const startDate = new Date();
+    startDate.setHours(0, 0, 0, 0);
+    const endDate = new Date();
+    endDate.setHours(23, 59, 59, 999);
+
     const todaysPredictions = await prisma?.prediction.count({
       where: {
         createdAt: {
-          equals: new Date(),
+          gte: startDate,
+          lte: endDate,
         },
       },
     });
+
+    console.log(startDate, endDate);
 
     const typesOfPredictions = {
       name: await prisma?.prediction.count({ where: { type: "NAME" } }),
@@ -49,7 +57,7 @@ export const GET = async (req: NextRequest) => {
       }),
     };
 
-    const last5DaysPredictions = await prisma?.prediction.findMany({
+    const last5DaysPredictions = await prisma.prediction.findMany({
       orderBy: {
         createdAt: "desc",
       },
