@@ -25,12 +25,6 @@ export const authOptions: NextAuthOptions = {
           return null;
         }
         try {
-          console.log(
-            "username -> ",
-            credentials.username,
-            "password -> ",
-            credentials.password
-          );
           const user = await prisma.user.findUnique({
             where: { username: credentials.username },
             select: {
@@ -44,16 +38,13 @@ export const authOptions: NextAuthOptions = {
               phone: true,
             },
           });
-          console.log("user ye mila hai ->", user);
           if (user) {
             const isPasswordCorrect = await bcrypt.compare(
               credentials.password,
               user.password
             );
-            console.log("isPasswordCorrect ->", isPasswordCorrect);
             if (isPasswordCorrect) {
               const { password, ...userWithoutPassword } = user;
-              console.log("userWithoutPassword ->", userWithoutPassword);
               return userWithoutPassword;
             }
           }
@@ -86,15 +77,12 @@ export const authOptions: NextAuthOptions = {
       email?: { verificationRequest?: boolean | undefined } | undefined;
       credentials?: Record<string, unknown> | undefined;
     }) {
-      console.log("credentials provider ->", account?.provider);
       if (account?.provider === "credentials") {
         return true;
       }
       return false;
     },
     async jwt({ token, user }) {
-      console.log("token ->", token);
-      console.log("user ->", user);
       if (user) {
         token.email = user.email;
         token.userId = user.id;
@@ -103,12 +91,9 @@ export const authOptions: NextAuthOptions = {
         token.user.admin = user.admin;
         token.user.username = user.username;
       }
-      console.log("altered token ->", token);
       return token;
     },
     async session({ session, token }: { session: Session; token: JWT }) {
-      console.log("session ->", session);
-      console.log("token ->", token);
       if (token) {
         const user = await prisma.user.findFirst({
           where: { id: token.user.id },
@@ -120,7 +105,6 @@ export const authOptions: NextAuthOptions = {
           admin: user?.admin ?? false,
         };
       }
-      console.log("altered session ->", session);
       return session;
     },
   },
