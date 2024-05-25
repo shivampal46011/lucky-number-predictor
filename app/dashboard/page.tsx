@@ -59,7 +59,7 @@ const DashboardPage = async () => {
           <div className="flex gap-4">
           <Link href={"/dashboard/prompt"}>
             <Button variant={"outline"} className="font-bold">
-              Edit prompt
+              Edit Prompt
             </Button>
           </Link>
           <Link href={"/dashboard/add-past-winnings"}>

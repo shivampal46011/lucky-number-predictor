@@ -12,7 +12,7 @@ import {
 import Link from "next/link";
 
 const SkeletonDashboardCard = () => (
-  <div className="bg-gray-200 p-8 rounded-xl flex flex-col justify-between h-full animate-pulse min-h-[224px]"/>
+  <div className="bg-gray-200 p-8 rounded-xl flex flex-col justify-between h-full animate-pulse min-h-[224px]" />
 );
 
 const SkeletonRow = () => (
@@ -40,6 +40,9 @@ const SkeletonTable = () => (
         <p>See latest 10 predictions</p>
       </div>
       <div>
+        <Button variant={"outline"} className="font-bold">
+          Edit Prompt
+        </Button>
         <Button variant={"outline"}>View All</Button>
       </div>
     </div>
