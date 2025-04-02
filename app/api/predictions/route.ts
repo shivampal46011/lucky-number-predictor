@@ -3,12 +3,16 @@ import { PredictionType } from "@prisma/client";
 import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 import * as zod from "zod";
-import { GoogleGenerativeAI, HarmCategory, HarmBlockThreshold, GenerateContentRequest, Content, Part, GenerationConfig, SchemaType } from "@google/generative-ai"; // Added GenerateContentRequest, Content, Part
+// Gemini Imports
+import { GoogleGenerativeAI, HarmCategory, HarmBlockThreshold, GenerateContentRequest, Content, Part, GenerationConfig, SchemaType } from "@google/generative-ai";
+// PythonShell Imports
 import { PythonShell } from "python-shell";
 import path from "path";
 import { cwd } from "process";
+// Auth Imports
 import { authOptions } from "@/lib/authoptions";
 
+// GET handler remains the same...
 export const GET = async (req: NextRequest) => {
   try {
     const session = await getServerSession(authOptions);
@@ -57,49 +61,86 @@ export const GET = async (req: NextRequest) => {
   }
 };
 
+
+// Constants and Schema
 const MAX_RETRIES = 5;
 const createPredictionValidation = zod.object({
   detail: zod.string(),
   type: zod.nativeEnum(PredictionType),
 });
 
-// --- Initialize Gemini ---
+// Initialize Gemini
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
-const geminiModel = genAI.getGenerativeModel({ model: "gemini-1.5-flash" }); // Or "gemini-pro", etc.
+const geminiModel = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
 
+// Define Gemini Generation Config with Schema
 const generationConfig: GenerationConfig = {
   responseMimeType: "application/json",
   responseSchema: {
     type: SchemaType.OBJECT,
     properties: {
-      number: {
-        type: SchemaType.STRING,
-        description: "The suggested lucky number based on analysis."
-      },
-      message: {
-        type: SchemaType.STRING,
-        description: "A brief explanation for choosing this number."
-      }
+      number: { type: SchemaType.STRING, description: "The suggested lucky number." },
+      message: { type: SchemaType.STRING, description: "A brief explanation." }
     },
-    required: ["number", "message"] // Ensure both fields are always present
+    required: ["number", "message"]
   },
 };
 
 const safetySettings = [
     { category: HarmCategory.HARM_CATEGORY_HARASSMENT, threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE },
-    { category: HarmCategory.HARM_CATEGORY_HATE_SPEECH, threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE },
-    { category: HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT, threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE },
-    { category: HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT, threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE },
+    // Add other categories as needed
 ];
 
-
+// In-memory store for recently suggested numbers (Consider a more persistent store like Redis if needed)
 let luckyNumbers: number[] = [];
+const MAX_LUCKY_NUMBERS_MEMORY = 50; // Max numbers to keep in memory
+
+// --- Helper Function to get Score ---
+async function getScoreFromPython(numberToScore: string): Promise<string | null> {
+    console.log(`Requesting score for number: ${numberToScore}`);
+    try {
+        const scoreResult: string = await new Promise((resolve, reject) => {
+            const pyinstance = new PythonShell(path.join(cwd(), "python", "score.py"), { args: [String(numberToScore)] });
+            let scoreOutput = '';
+            pyinstance.on("message", (msg) => { scoreOutput += msg; });
+            pyinstance.on("close", () => {
+                if (!scoreOutput) {
+                    console.warn(`Score script produced no output for number ${numberToScore}.`);
+                    return reject(new Error("Score script produced no output."));
+                }
+                try {
+                    const result = JSON.parse(scoreOutput);
+                    if (result && typeof result.win_possibility !== 'undefined' && typeof result.ratio !== 'undefined') {
+                        resolve(`${result.win_possibility}/${result.ratio}`);
+                    } else {
+                         console.error(`Invalid score JSON structure for ${numberToScore}:`, result);
+                        reject(new Error("Invalid score JSON structure."));
+                    }
+                } catch (e) {
+                    console.error(`Failed to parse score JSON for ${numberToScore}:`, e, "Raw:", scoreOutput);
+                    reject(new Error("Failed to parse score JSON."));
+                }
+            });
+            pyinstance.on("error", (err) => {
+                console.error(`Score script error for ${numberToScore}:`, err);
+                reject(err)
+            });
+            pyinstance.end((err) => { if (err && err.exitCode !== 0) reject(err); });
+        });
+        return scoreResult;
+    } catch (error) {
+        console.error(`Error getting score for ${numberToScore}:`, error);
+        return null; // Return null or throw, depending on how you want to handle score errors
+    }
+}
+// --- End Helper Function ---
+
 
 export const POST = async (req: NextRequest) => {
   let retries = 0;
 
   const promptData = await prisma.prompt.findFirst();
-  const basePrompt = promptData?.prompt || "Analyze the provided CSV data and user details using numerology to suggest a lucky number."; // Fallback
+  const basePrompt = promptData?.prompt || "Analyze historical data and user details using numerology to suggest a lucky number."; // Fallback
 
   while (retries < MAX_RETRIES) {
     try {
@@ -111,34 +152,70 @@ export const POST = async (req: NextRequest) => {
       const parsedBody = await req.json();
       const validatedbody = createPredictionValidation.parse(parsedBody);
 
-      // Fetch old winning numbers (Robust handling from previous step)
-      const oldWinningNumbersRaw: string | null = await new Promise((resolve, reject) => {
+      // Fetch old winning numbers
+       const oldWinningNumbersRaw: string | null = await new Promise((resolve, reject) => {
             const pyinstance = new PythonShell(path.join(cwd(), "python", "comparison.py"));
             let output = '';
             pyinstance.on("message", (message) => { output += message; });
-            pyinstance.on("close", () => resolve(output || "[]")); // Resolve with output or empty array string
-            pyinstance.on("error", (err) => reject(err));
-            pyinstance.end((err) => {
-                 if (err && err.exitCode !== 0) reject(err);
-                 // Resolve is handled by 'close' or 'error'
-            });
-       });
+            pyinstance.on("close", () => resolve(output || "[]"));
+            pyinstance.on("error", (err) => {
+                console.error("Comparison script error:", err);
+                reject(err);
+             });
+             pyinstance.end((err) => {
+                  if (err && err.exitCode !== 0) {
+                    console.error("Comparison script failed to end cleanly:", err);
+                    reject(err);
+                  }
+                  // Resolve/reject is handled by close/error
+             });
+        });
+
 
         let oldWinningNumbersData: any[] = [];
         try {
             oldWinningNumbersData = JSON.parse(oldWinningNumbersRaw || "[]");
-            console.log("Parsed old winning numbers data count:", oldWinningNumbersData.length);
+            console.log(`Parsed ${oldWinningNumbersData.length} historical winning numbers.`);
         } catch (parseError) {
             console.error("Failed to parse output from comparison.py:", parseError, "Raw:", oldWinningNumbersRaw);
             return NextResponse.json({ message: "Error processing historical data" }, { status: 500 });
         }
 
-      const previousLuckyNumbersString = luckyNumbers.length > 0
-          ? `Avoid predicting these numbers if possible as they were recently suggested: ${luckyNumbers.join(", ")}.`
-          : "No recently suggested numbers to avoid.";
+      // ---- Variables to hold prediction results ----
+      let luckyNumberPredicted: string;
+      let message: string;
+      let score: string;
+      // ---- End Variables ----
 
-      // --- Construct Gemini Prompt (Simpler now, as structure is handled by config) ---
-      const geminiPromptText = `
+
+      // ---- Main Logic: Check for historical data ----
+      if (oldWinningNumbersData.length === 0) {
+          // ----- Fallback: No Historical Data -----
+          console.log("No historical data found. Generating random prediction.");
+
+          const minRandom = 1; // Define range for random number
+          const maxRandom = 999;
+          const randomNumber = Math.floor(Math.random() * (maxRandom - minRandom + 1)) + minRandom;
+
+          luckyNumberPredicted = String(randomNumber);
+          message = "Generated randomly as no historical data is available for analysis.";
+          score = "0/N/A"; // Indicate 0% success, Not Applicable ratio
+
+          // Add random number to memory to avoid immediate repetition
+          luckyNumbers.push(randomNumber);
+          if (luckyNumbers.length > MAX_LUCKY_NUMBERS_MEMORY) luckyNumbers.shift();
+          console.log("Updated luckyNumbers list (random):", luckyNumbers);
+          // ----- End Fallback -----
+
+      } else {
+          // ----- Generate Prediction using Gemini -----
+          console.log("Historical data found. Proceeding with Gemini prediction.");
+
+          const previousLuckyNumbersString = luckyNumbers.length > 0
+              ? `Avoid suggesting these recently suggested numbers if possible: ${luckyNumbers.join(", ")}.`
+              : "No recently suggested numbers to avoid.";
+
+          const geminiPromptText = `
 ${basePrompt}
 
 Historical winning numbers data (JSON):
@@ -146,132 +223,89 @@ Historical winning numbers data (JSON):
 ${JSON.stringify(oldWinningNumbersData, null, 2)}
 \`\`\`
 
-Suggest a suitable lucky number from the historical data based on the user's details below, using numerology. Do not invent numbers not present in the data.
+Suggest a suitable lucky number from the historical data based on the user's details below, using numerology. Prioritize numbers present in the data.
 
 User detail: "${validatedbody.detail}"
 Request type: ${validatedbody.type}
 
 ${previousLuckyNumbersString}
 
-Provide the suggested number and a brief explanation.
+Provide the suggested number and a brief explanation based *only* on the data and numerology analysis.
 `;
-      // --- End Construct Gemini Prompt ---
+          console.log("Sending prompt text to Gemini..."); // Don't log the full prompt with potentially large data in production
 
-      console.log("Sending prompt text to Gemini:", geminiPromptText);
+          const parts: Part[] = [{ text: geminiPromptText }];
+          const contents: Content[] = [{ role: "user", parts }];
+          const request: GenerateContentRequest = { contents, generationConfig, safetySettings };
 
-      // --- Prepare Gemini Request Content ---
-      const parts: Part[] = [{ text: geminiPromptText }];
-      const contents: Content[] = [{ role: "user", parts }];
-      const request: GenerateContentRequest = {
-          contents,
-          generationConfig, // Apply the config with schema
-          safetySettings
-      };
-      // --- End Prepare Gemini Request Content ---
+          const result = await geminiModel.generateContent(request);
 
-
-      // --- Call Gemini API ---
-      const result = await geminiModel.generateContent(request);
-      // --- End Call Gemini API ---
-
-      // Check for safety blocks or other issues
-      if (!result.response || !result.response.candidates || result.response.candidates.length === 0 || !result.response.candidates[0].content) {
-           const blockReason = result.response?.promptFeedback?.blockReason;
-           const safetyRatings = result.response?.promptFeedback?.safetyRatings;
-           console.error("Gemini response blocked or empty. Finish reason:", blockReason);
-           console.error("Safety Ratings:", safetyRatings);
-           const errorMessage = `Gemini response error: ${blockReason || 'Empty response'}.`;
-           // Provide more context if available
-           // if (safetyRatings) errorMessage += ` Safety Ratings: ${JSON.stringify(safetyRatings)}`;
-           throw new Error(errorMessage);
-       }
-
-      // --- Access Structured JSON Response ---
-      // With responseSchema, Gemini should directly return the structured JSON object within the content part
-      const geminiResponsePart = result.response.candidates[0].content.parts[0];
-
-       if (!geminiResponsePart || !('text' in geminiResponsePart)) { // Gemini might return structured data differently, adjust if needed
-           console.error("Unexpected response structure from Gemini:", geminiResponsePart);
-           throw new Error("Could not extract prediction data from Gemini response.");
-       }
-
-       console.log("Raw Gemini Response Part Text (expecting JSON string):", geminiResponsePart.text);
-
-      let parsedResponse: { number: string; message: string };
-      try {
-          // The text part should contain the JSON string matching the schema
-          parsedResponse = JSON.parse(geminiResponsePart.text ?? "");
-
-          // Optional: Validate structure again just in case schema wasn't fully enforced
-          if (!parsedResponse.number || !parsedResponse.message) {
-               throw new Error("Parsed JSON missing required 'number' or 'message' fields.");
+          if (!result.response || !result.response.candidates || result.response.candidates.length === 0 || !result.response.candidates[0].content) {
+               const blockReason = result.response?.promptFeedback?.blockReason;
+               console.error("Gemini response blocked or empty. Finish reason:", blockReason);
+               throw new Error(`Gemini response error: ${blockReason || 'Empty response'}.`);
            }
 
-      } catch (jsonError) {
-          console.error("Failed to parse JSON response from Gemini even with schema:", jsonError);
-          console.error("Raw response part text was:", geminiResponsePart.text);
-          throw new Error("Failed to parse prediction response.");
+          const geminiResponsePart = result.response.candidates[0].content.parts[0];
+          if (!geminiResponsePart || !('text' in geminiResponsePart)) {
+               console.error("Unexpected response structure from Gemini:", geminiResponsePart);
+               throw new Error("Could not extract prediction data from Gemini response.");
+           }
+
+           console.log("Raw Gemini Response Part Text:", geminiResponsePart.text);
+
+          let parsedResponse: { number: string; message: string };
+          try {
+              parsedResponse = JSON.parse(geminiResponsePart.text ?? "");
+              if (!parsedResponse.number || !parsedResponse.message) {
+                   throw new Error("Parsed JSON missing required 'number' or 'message' fields.");
+               }
+          } catch (jsonError) {
+              console.error("Failed to parse JSON response from Gemini:", jsonError, "Raw:", geminiResponsePart.text);
+              throw new Error("Failed to parse prediction response.");
+          }
+
+          luckyNumberPredicted = parsedResponse.number;
+          message = parsedResponse.message;
+
+          // Add Gemini's prediction to memory
+          const predictedNumGemini = Number(luckyNumberPredicted);
+          if (!isNaN(predictedNumGemini)) {
+              luckyNumbers.push(predictedNumGemini);
+              if (luckyNumbers.length > MAX_LUCKY_NUMBERS_MEMORY) luckyNumbers.shift();
+              console.log("Updated luckyNumbers list (Gemini):", luckyNumbers);
+          } else {
+              console.warn("Gemini predicted lucky number is not a valid number:", luckyNumberPredicted);
+          }
+
+          // Get Score from Python
+          const scoreResult = await getScoreFromPython(luckyNumberPredicted);
+          if (scoreResult === null) {
+              // Decide how to handle score failure: Use a default, throw error, or proceed without score?
+              console.warn(`Failed to get score for ${luckyNumberPredicted}. Proceeding with default score.`);
+              score = "ERR/ERR"; // Or some other indicator of score failure
+          } else {
+              score = scoreResult;
+          }
+          console.log(`Prediction: Number=${luckyNumberPredicted}, Message=${message}, Score=${score}`);
+          // ----- End Gemini Prediction -----
       }
-
-      const luckyNumberPredicted = parsedResponse.number;
-      const message = parsedResponse.message;
-      // --- End Access Structured JSON Response ---
+      // ---- End Main Logic ----
 
 
-      // --- Add to recent numbers and manage list size ---
-      const predictedNum = Number(luckyNumberPredicted);
-      if (!isNaN(predictedNum)) {
-           luckyNumbers.push(predictedNum);
-            if (luckyNumbers.length > 50) luckyNumbers.shift();
-            console.log("Updated luckyNumbers list:", luckyNumbers);
-      } else {
-          console.warn("Predicted lucky number is not a valid number:", luckyNumberPredicted);
-      }
-      // --- End Add to recent numbers ---
-
-      console.log("Predicted Number:", luckyNumberPredicted);
-      console.log("Explanation Message:", message);
-
-      // --- Get Score from Python Script (Robust handling from previous step) ---
-      const scoreResult: string | null = await new Promise((resolve, reject) => {
-            const pyinstance = new PythonShell(path.join(cwd(), "python", "score.py"), { args: [String(luckyNumberPredicted)] });
-            let scoreOutput = '';
-            pyinstance.on("message", (msg) => { scoreOutput += msg; });
-            pyinstance.on("close", () => {
-                if (!scoreOutput) return reject(new Error("Score script produced no output."));
-                try {
-                    const result = JSON.parse(scoreOutput);
-                    if (result && typeof result.win_possibility !== 'undefined' && typeof result.ratio !== 'undefined') {
-                        resolve(`${result.win_possibility}/${result.ratio}`);
-                    } else {
-                        reject(new Error("Invalid score JSON structure."));
-                    }
-                } catch (e) { reject(new Error("Failed to parse score JSON.")); }
-            });
-            pyinstance.on("error", (err) => reject(err));
-            pyinstance.end((err) => { if (err && err.exitCode !== 0) reject(err); });
-        });
-
-        if (!scoreResult) {
-            throw new Error("Failed to get score from Python script.");
-        }
-        const score = scoreResult;
-        console.log("Calculated Score:", score);
-
-      // --- Save Prediction to DB ---
+      // ---- Common Logic: Save Prediction and Return Response ----
+      console.log(`Saving prediction: Number=${luckyNumberPredicted}, Score=${score}, Type=${validatedbody.type}`);
       await prisma.prediction.create({
         data: {
           type: validatedbody.type,
-          number: Number(luckyNumberPredicted) || 0, // Handle potential NaN
+          number: Number(luckyNumberPredicted) || 0, // Ensure it's a number, default to 0 if conversion fails
           prediction: message,
           detail: validatedbody.detail,
           score: score,
         },
       });
       console.log("Prediction saved to database.");
-      // --- End Save Prediction ---
 
-      // --- Return Success Response ---
       return NextResponse.json({
         result: {
           number: luckyNumberPredicted,
@@ -279,12 +313,11 @@ Provide the suggested number and a brief explanation.
           score: score,
         },
       });
-      // --- End Success Response ---
+      // ---- End Common Logic ----
 
     } catch (error: any) {
       retries++;
       console.error(`Prediction attempt ${retries} failed:`, error.message || error);
-      // console.error("Stack trace:", error.stack);
 
       if (retries >= MAX_RETRIES) {
         console.error("Max retries reached. Failing prediction.");
@@ -299,11 +332,12 @@ Provide the suggested number and a brief explanation.
           { status: 500 }
         );
       }
-       await new Promise(resolve => setTimeout(resolve, 500 * retries)); // Exponential backoff might be better
+       await new Promise(resolve => setTimeout(resolve, 500 * retries)); // Basic exponential backoff
     }
   }
 
-   // Fallback if loop finishes without success (should be rare)
+   // Fallback if loop somehow finishes without success or error thrown earlier
+   console.error("Prediction loop completed without success after retries.");
    return NextResponse.json(
        { message: "Failed to generate prediction after multiple retries." },
        { status: 500 }
