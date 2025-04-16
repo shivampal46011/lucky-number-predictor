@@ -171,7 +171,7 @@ const Tarot = () => {
                 ))}
               </div>
               {loading && (
-                <div className="absolute inset-0 grid place-items-center text-xl font-bold text-white z-5 bg-black">
+                <div className="absolute inset-0 grid place-items-center text-xl font-bold text-white z-50">
                   Loading...
                 </div>
               )}{" "}
