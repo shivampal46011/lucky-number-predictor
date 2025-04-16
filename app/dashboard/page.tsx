@@ -23,6 +23,10 @@ interface dashboardResponse {
     dob: string;
     dream: string;
   };
+  threeBallCount: number,
+  threeBallCountLast15Days: number,
+  fourBallCount: number,
+  fourBallCountLast15Days: number,
   last5DaysPredictions: Prediction[];
 }
 
@@ -76,11 +80,17 @@ const DashboardPage = async () => {
           <DashboardCardTodaysPrediction data={data.todaysPredictions} />
         </div>
         <div className="col-span-1">
-          <DashboardCardTypesOfPredictions data={data.typesOfPredictions} />
+          <DashboardCardTypesOfPredictions data={{
+            fourBall: data.fourBallCount,
+            threeBall: data.threeBallCount
+          }} />
         </div>
         <div className="col-span-1">
           <DashboardCardPredictionsLast15Days
-            data={data.last15DaysPredictions}
+            data={{
+              fourBall: data.fourBallCountLast15Days,
+              threeBall: data.threeBallCountLast15Days
+            }}
           />
         </div>
         <div className="col-span-4">

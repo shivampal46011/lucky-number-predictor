@@ -16,6 +16,9 @@ type Props = {
 };
 
 const Last5PredictionsTable = ({ data }: Props) => {
+
+  console.log(data);
+
   return (
     <div className="flex flex-col bg-white p-8 rounded-2xl gap-8">
       <div className="flex justify-between">
@@ -30,35 +33,25 @@ const Last5PredictionsTable = ({ data }: Props) => {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="w-[100px]">Type</TableHead>
+            <TableHead className="w-[150px]">Game</TableHead>
             <TableHead className="w-[200px]">Detail</TableHead>
             <TableHead>Predictions</TableHead>
-            <TableHead>Score</TableHead>
+            <TableHead>Frequency</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {data?.map((item) => (
             <TableRow key={item.id}>
               <TableCell className="font-medium">
-              <span
-                    className={`rounded-full ${
-                      item.type === "NAME"
-                        ? "bg-[#5C6DFF]"
-                        : item.type === "DOB"
-                        ? "bg-[#18BAFF]"
-                        : "bg-[#FF6249]"
-                    } text-white font-bold py-1 px-3`}
-                  >
-                    {item.type}
-                  </span>
+                {item.game?.replace("_", " ")}
               </TableCell>
               <TableCell className="font-bold text-md text-nowrap">
-                {item.detail}
+                {item.ball}
               </TableCell>
-              <TableCell>{item.prediction}</TableCell>
+              <TableCell>{item.number}</TableCell>
               <TableCell>
                 <span className="bg-[#72D986] font-bold text-nowrap px-3 py-1 rounded-full text-lg">
-                  {item.score}
+                  {item.frequency ?? 0}X
                 </span>
               </TableCell>
             </TableRow>

@@ -3,10 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { authOptions } from "@/lib/authoptions";
 
-
 export const GET = async (req: NextRequest) => {
   try {
-
     const session = await getServerSession(authOptions);
     if (!session) {
       return NextResponse.redirect(`${req.nextUrl.origin}/auth/signin`);
@@ -31,29 +29,39 @@ export const GET = async (req: NextRequest) => {
     console.log(startDate, endDate);
 
     const typesOfPredictions = {
-      name: await prisma?.prediction.count({ where: { type: "NAME" } }),
-      dob: await prisma?.prediction.count({ where: { type: "DOB" } }),
-      dream: await prisma?.prediction.count({ where: { type: "DREAM" } }),
+      lucky_number: await prisma.prediction.count({
+        where: { type: "LUCKY_NUMBER" },
+      }),
+      lucky_ball: await prisma.prediction.count({
+        where: { type: "LUCKY_BALL" },
+      }),
+      lucky_wheel: await prisma.prediction.count({
+        where: { type: "LUCKY_WHEEL" },
+      }),
+      lucky_prophet: await prisma.prediction.count({
+        where: { type: "LUCKY_PROPHET" },
+      }),
+      tarot: await prisma.prediction.count({ where: { type: "TAROT" } }),
     };
 
+    // Calculate the date 15 days ago
+    const fifteenDaysAgo = new Date(Date.now() - 1000 * 60 * 60 * 24 * 15);
+
     const last15DaysPredictions = {
-      name: await prisma?.prediction.count({
-        where: {
-          type: "NAME",
-          createdAt: { gte: new Date(Date.now() - 1000 * 60 * 60 * 24 * 15) },
-        },
+      lucky_number: await prisma.prediction.count({
+        where: { type: "LUCKY_NUMBER", createdAt: { gt: fifteenDaysAgo } },
       }),
-      dob: await prisma?.prediction.count({
-        where: {
-          type: "DOB",
-          createdAt: { gte: new Date(Date.now() - 1000 * 60 * 60 * 24 * 15) },
-        },
+      lucky_ball: await prisma.prediction.count({
+        where: { type: "LUCKY_BALL", createdAt: { gt: fifteenDaysAgo } },
       }),
-      dream: await prisma?.prediction.count({
-        where: {
-          type: "DREAM",
-          createdAt: { gte: new Date(Date.now() - 1000 * 60 * 60 * 24 * 15) },
-        },
+      lucky_wheel: await prisma.prediction.count({
+        where: { type: "LUCKY_WHEEL", createdAt: { gt: fifteenDaysAgo } },
+      }),
+      lucky_prophet: await prisma.prediction.count({
+        where: { type: "LUCKY_PROPHET", createdAt: { gt: fifteenDaysAgo } },
+      }),
+      tarot: await prisma.prediction.count({
+        where: { type: "TAROT", createdAt: { gt: fifteenDaysAgo } },
       }),
     };
 
@@ -61,21 +69,45 @@ export const GET = async (req: NextRequest) => {
       orderBy: {
         createdAt: "desc",
       },
-      take: 5
+      take: 5,
+    });
+
+    const threeBallCount = await prisma.prediction.count({
+      where: { ball: "THREE_BALL", createdAt: { gt: fifteenDaysAgo } },
+    });
+
+    const fourBallCount = await prisma.prediction.count({
+      where: { ball: "FOUR_BALL", createdAt: { gt: fifteenDaysAgo } },
+    });
+
+    const threeBallCountLast15Days = await prisma.prediction.count({
+      where: { ball: "THREE_BALL", createdAt: { gt: fifteenDaysAgo } },
+    });
+
+    const fourBallCountLast15Days = await prisma.prediction.count({
+      where: { ball: "FOUR_BALL", createdAt: { gt: fifteenDaysAgo } },
     });
 
     console.log({
       totalPredictions,
       todaysPredictions,
       typesOfPredictions,
+      threeBallCount,
+      threeBallCountLast15Days,
+      fourBallCount,
+      fourBallCountLast15Days,
       last15DaysPredictions,
       last5DaysPredictions,
-    })
+    });
 
     return NextResponse.json({
       totalPredictions,
       todaysPredictions,
       typesOfPredictions,
+      threeBallCount,
+      threeBallCountLast15Days,
+      fourBallCount,
+      fourBallCountLast15Days,
       last15DaysPredictions,
       last5DaysPredictions,
     });

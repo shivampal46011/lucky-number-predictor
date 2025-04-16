@@ -8,9 +8,10 @@ import { authOptions } from "@/lib/authoptions";
 
 
 interface InputDataItem {
-  number: string;
+  threeBall: string;
   date: string;
-  "win/loss": string;
+  game: string;
+  fourBall: string
 }
 
 export const GET = async (req: NextRequest) => {
@@ -57,15 +58,18 @@ export const GET = async (req: NextRequest) => {
     if (search && search !== "") {
       filteredData = filteredData.filter((item) => {
         return (
-          item.number.toString().includes(search) ||
-          item.date.includes(search) ||
-          item["win/loss"].includes(search)
+          item?.game.toString().includes(search) ||
+          item?.date.includes(search) ||
+          item?.threeBall.includes(search) ||
+          item?.fourBall.includes(search)
         );
       });
 
       totalItems = filteredData.length;
       totalPages = Math.ceil(totalItems / itemsPerPage);
     }
+
+    console.log(filteredData)
 
     return NextResponse.json({
       results: filteredData,

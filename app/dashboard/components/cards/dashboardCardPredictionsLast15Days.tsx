@@ -8,9 +8,8 @@ ChartJS.register(ArcElement, Tooltip, Legend);
 
 type Props = {
   data: {
-    name: string;
-    dob: string;
-    dream: string;
+    threeBall: number,
+    fourBall: number;
   }
 }
 
@@ -21,9 +20,9 @@ const DashboardCardPredictionsLast15Days = ({ data }: Props) => {
     labels: ['Red', 'Blue', 'Cyan'],
     datasets: [
       {
-        data: [data?.dream, data?.name, data?.dob],
-        backgroundColor: ['#FF6249', '#5C6DFF', '#18BAFF'],
-        hoverBackgroundColor: ['#FF6249', '#5C6DFF', '#18BAFF'],
+        data: [data.threeBall === 0 ? 1 : data.threeBall, data.fourBall === 0 ? 1 : data.fourBall],
+        backgroundColor: ['#FF6249', '#5C6DFF'],
+        hoverBackgroundColor: ['#FF6249', '#5C6DFF'],
       },
     ],
   };
@@ -40,21 +39,17 @@ const DashboardCardPredictionsLast15Days = ({ data }: Props) => {
   };
 
   return (
-    <div className={`bg-white p-8 rounded-xl flex flex-col h-full`}>
+    <div className={`bg-white p-8 rounded-xl flex flex-col min-h-full`}>
       <p className="font-bold">Last 15 Days</p>
       <div className="flex justify-between items-center">
         <div className="flex-[50%] flex flex-col">
           <div className="flex items-center gap-2">
             <div className="rounded-full h-2 w-2 bg-[#5C6DFF]" />
-            Name
+            Three Ball
           </div>
           <div className="flex items-center gap-2">
             <div className="rounded-full h-2 w-2 bg-[#18BAFF]" />
-            Date of Birth
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="rounded-full h-2 w-2 bg-[#FF6249]" />
-            Dream
+            Four Ball
           </div>
         </div>
         <div className="flex-[50%] h-32">

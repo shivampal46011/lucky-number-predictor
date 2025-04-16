@@ -27,25 +27,50 @@ model User {
 }
 
 enum PredictionType {
+  LUCKY_NUMBER
+  LUCKY_PROPHET
+  LUCKY_BALL
+  LUCKY_WHEEL
+  TAROT
+}
+
+enum InputSchema {
   NAME
-  DOB
   DREAM
+  DOB
+  LUCKYNUMBER
+  NA
+}
+
+enum Balls {
+  FOUR_BALL
+  THREE_BALL
+  BOTH
 }
 
 model Prediction {
   id         String         @id @default(auto()) @map("_id") @db.ObjectId
-  type       PredictionType
-  detail     String
-  prediction String
-  number     Int
-  score      String
   createdAt  DateTime       @default(now())
   updatedAt  DateTime       @updatedAt
+  type       PredictionType
+  input      InputSchema
+  ball       Balls
+  game       String? // Stores the game type ('ball', 'lucky_prophet', etc.)
+  number     Int
+  prediction String // Explanation, message, or AI output
+  detail     String? // User input (name, dream, number, etc.) - Make optional
+  score      String? // e.g., "WIN/RATIO" or "ERR/ERR"
+  frequency  Int? // NEW: How many times the number appeared
+  card       String? // NEW: Tarot card name (for 'tarot' game)
+  recentWins Json? // NEW: Store recent winning dates/games as JSON { game: string, date: string }[]
 }
 
 model Prompt {
   id      String   @id @default(auto()) @map("_id") @db.ObjectId
+  game    String   // identifier for the game (e.g. "lucky_prophet", "tarot", etc.)
   prompt  String
   created DateTime @default(now())
   updated DateTime @updatedAt
-} 
+
+  @@unique([game])  // ensures only one prompt exists for each game
+}

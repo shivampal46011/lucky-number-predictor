@@ -66,8 +66,10 @@ const AllPredictionsPage = () => {
       <Table className="min-h-[50vh]">
           <TableHeader className="[&_tr]:border-t-0">
             <TableRow>
-              <TableHead>Number</TableHead>
-              <TableHead>Date & Time</TableHead>
+              <TableHead>Game</TableHead>
+              <TableHead>Three Ball</TableHead>
+              <TableHead>Four Ball</TableHead>
+              <TableHead>Date</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -78,9 +80,11 @@ const AllPredictionsPage = () => {
                 </TableCell>
               </TableRow>
             )}
-            {data?.results.map((item) => (
-              <TableRow key={item.number}>
-                <TableCell className="font-bold">{item.number}</TableCell>
+            {data?.results.map((item, i) => (
+              <TableRow key={`${item.game}-${i}`}>
+                <TableCell className="font-bold">{item.game}</TableCell>
+                <TableCell>{item.threeBall}</TableCell>
+                <TableCell>{item.fourBall}</TableCell>
                 <TableCell>{item.date}</TableCell>
               </TableRow>
             ))}
