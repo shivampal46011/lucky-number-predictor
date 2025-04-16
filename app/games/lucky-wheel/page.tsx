@@ -13,7 +13,7 @@ const poppins = Poppins({
 const LuckyWheel = () => {
   const [steps, setSteps] = useState(1);
   const [predictions, setPredictions] = useState<any>(null); // State for predictions
-
+  const [loading, setLoading] = useState<boolean | null>(null)
 
   // Set the aspect ratio values
   const imageWidth = 1080;
@@ -29,22 +29,15 @@ const LuckyWheel = () => {
   let timeout: any;
 
   useEffect(() => {
-    if (steps === 3) {
-      fetchPredictions();
-      timeout = setTimeout(() => {
-        setSteps(4);
-      }, 1000);
-    }
 
     return () => {
-      if (timeout) {
-        clearTimeout(timeout);
-      }
+      setLoading(null)
     };
   }, [steps]);
 
   const fetchPredictions = async () => {
     // Replace with your actual API endpoint
+    setLoading(true)
     const apiUrl = `/api/predictions`;
 
     try {
@@ -63,6 +56,9 @@ const LuckyWheel = () => {
     } catch (error: any) {
       console.error("Error fetching predictions:", error.message);
       // Handle error appropriately (e.g., display an error message)
+    } finally {
+      setLoading(false)
+      setSteps(4)
     }
   };
 
@@ -126,7 +122,10 @@ const LuckyWheel = () => {
               </div>
               <div>
                 <button
-                  onClick={() => setSteps(3)}
+                  onClick={() => {
+                    setSteps(3)
+                    fetchPredictions()
+                  }}
                   className="flex items-center bg-[#E9B908] p-2 rounded-md gap-2 w-full justify-center"
                 >
                   <Image
@@ -135,7 +134,7 @@ const LuckyWheel = () => {
                     height={15}
                     width={15}
                   />{" "}
-                  Spin
+                  {loading ? "Loading..." : "Spin"}
                 </button>
               </div>
             </div>

@@ -26,6 +26,7 @@ const Tarot = () => {
   const [selectedCard, setSelectedCard] = useState<number | null>(3);
   const [predictions, setPredictions] = useState<any>(null); // State for predictions
   const [animation, setAnimation] = useState<string>("");
+  const [loading, setLoading] = useState<null | boolean>(null);
 
   // Set the aspect ratio values
   const imageWidth = 1080;
@@ -40,13 +41,14 @@ const Tarot = () => {
 
   const handleCardSelection = (cardIndex: number) => {
     setSelectedCard(cardIndex);
-    setStep(3); // Proceed to step 3
+
     fetchPredictions();
   };
 
   const fetchPredictions = async () => {
     // Replace with your actual API endpoint
     const apiUrl = `/api/predictions`;
+    setLoading(true);
 
     try {
       const response = await fetch(apiUrl, {
@@ -64,6 +66,9 @@ const Tarot = () => {
     } catch (error: any) {
       console.error("Error fetching predictions:", error.message);
       // Handle error appropriately (e.g., display an error message)
+    } finally {
+      setStep(3);
+      setLoading(false);
     }
   };
 
@@ -72,7 +77,6 @@ const Tarot = () => {
 
   useEffect(() => {
     if (selectedCard === 3) {
-
       if (timerRef.current) {
         clearInterval(timerRef.current);
       }
@@ -137,7 +141,7 @@ const Tarot = () => {
           )}
 
           {step === 2 && (
-            <div className="pick-the-card flex flex-col p-4 opacity-100 transition-opacity duration-[1500ms] ease-in-out">
+            <div className="relative pick-the-card flex flex-col p-4 opacity-100 transition-opacity duration-[1500ms] ease-in-out">
               <div className="flex flex-col">
                 <h1
                   className={`text-white font-bold text-3xl ${poppins.className}`}
@@ -166,6 +170,11 @@ const Tarot = () => {
                   </div>
                 ))}
               </div>
+              {loading && (
+                <div className="absolute inset-0 grid place-items-center text-xl font-bold text-white z-5 bg-black">
+                  Loading...
+                </div>
+              )}{" "}
             </div>
           )}
         </div>
@@ -182,7 +191,9 @@ const Tarot = () => {
                 className="max-h-[75%] absolute top-0 left-0 z-0"
               />
               <Image
-                src={`/static/games/tarot/${predictions?.card ?? animation}.png`} // Assuming you have different cards named like tarot-card-0.png, tarot-card-1.png, etc.
+                src={`/static/games/tarot/${
+                  predictions?.card ?? animation
+                }.png`} // Assuming you have different cards named like tarot-card-0.png, tarot-card-1.png, etc.
                 alt="Selected tarot card"
                 width={imageWidth}
                 height={imageHeight}
@@ -234,5 +245,5 @@ const Tarot = () => {
 };
 
 export default dynamic(() => Promise.resolve(Tarot), {
-  ssr: false
+  ssr: false,
 });

@@ -26,6 +26,7 @@ const LuckyProphet = () => {
     dob: "",
     dream: "",
   }); // State for user input
+  const [loading, setLoading] = useState(false)
 
   // Set the aspect ratio values
   const imageWidth = 1080;
@@ -41,7 +42,7 @@ const LuckyProphet = () => {
   const fetchPredictions = async () => {
     // Replace with your actual API endpoint
     const apiUrl = `/api/predictions`;
-
+    setLoading(true)
     try {
       const response = await fetch(apiUrl, {
         body: JSON.stringify({
@@ -58,9 +59,12 @@ const LuckyProphet = () => {
       const data = await response.json();
       setPredictions(data.result); // Store the predictions in state
       console.log(data);
+      setSteps(3)
     } catch (error: any) {
       console.error("Error fetching predictions:", error.message);
       // Handle error appropriately (e.g., display an error message)
+    } finally {
+      setLoading(false)
     }
   };
 
@@ -193,7 +197,6 @@ const LuckyProphet = () => {
               <div>
                 <button
                   onClick={() => {
-                    setSteps(3);
                     fetchPredictions();
                   }}
                   className="absolute bottom-4 w-[90%] right-1/2 translate-x-1/2 flex items-center bg-[#E9B908] p-2 rounded-md gap-2 justify-center"
@@ -204,7 +207,8 @@ const LuckyProphet = () => {
                     height={15}
                     width={15}
                   />{" "}
-                  Play
+                  
+                  {loading ? "Loading..." : "Play"}
                 </button>
               </div>
             </div>
