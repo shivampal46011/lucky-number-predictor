@@ -23,7 +23,7 @@ const LuckyBall = () => {
     scaledHeight: defaultImageHeight * defaultScaleFactor,
   });
   const [isClient, setIsClient] = useState(false); // Track hydration
-
+  const [isLoading, setIsLoading] = useState(false); // State to track loading
   const [steps, setSteps] = useState(1);
   const [predictions, setPredictions] = useState<any>(null); // State for predictions
 
@@ -31,6 +31,7 @@ const LuckyBall = () => {
 
   const fetchPredictions = async () => {
     // Replace with your actual API endpoint
+    setIsLoading(true); // Set loading to true before fetch
     const apiUrl = `/api/predictions`;
 
     try {
@@ -49,6 +50,8 @@ const LuckyBall = () => {
     } catch (error: any) {
       console.error("Error fetching predictions:", error.message);
       // Handle error appropriately (e.g., display an error message)
+    } finally {
+      setIsLoading(false); // Set loading to false after fetch (success or error)
     }
   };
 
@@ -88,7 +91,7 @@ const LuckyBall = () => {
 
   // Automatically move from step 2 to step 3 after 1.5s (increased duration for shake)
   useEffect(() => {
-    if (steps === 2) {
+    if (steps === 2) { // Only transition if not loading
       const timer = setTimeout(() => {
         setSteps(3);
       }, 1500); // Adjusted timer to better match animation duration
@@ -212,18 +215,33 @@ const LuckyBall = () => {
                   src="/static/games/lines.png"
                   alt="Motion lines background"
                 />
-                {/* Shaking Ball - Centered using flex parent */}
-                <MotionImage
-                  src="/static/games/lucky-ball/shake.png"
-                  alt="Shaking magic ball"
-                  width={dimensions.scaledWidth * 0.6} // Scale proportionally
-                  height={dimensions.scaledWidth * 0.6} // Maintain aspect ratio
-                  className="z-10" // Ensure ball is above lines
-                  variants={shakeVariants}
-                  initial="initial"
-                  animate="animate"
-                  style={{ objectFit: "contain" }}
-                />
+
+                {/* Conditional rendering: Loading or Shaking Ball */}
+                {isLoading ? (
+                  <MotionImage
+                    src="/static/games/lucky-ball/shake.png"
+                    alt="Shaking magic ball"
+                    width={dimensions.scaledWidth * 0.6} // Scale proportionally
+                    height={dimensions.scaledWidth * 0.6} // Maintain aspect ratio
+                    className="z-10" // Ensure ball is above lines
+                    variants={shakeVariants}
+                    initial="initial"
+                    animate="animate"
+                    style={{ objectFit: "contain" }}
+                  />
+                ) : (
+                  <MotionImage
+                    src="/static/games/lucky-ball/shake.png"
+                    alt="Shaking magic ball"
+                    width={dimensions.scaledWidth * 0.6} // Scale proportionally
+                    height={dimensions.scaledWidth * 0.6} // Maintain aspect ratio
+                    className="z-10" // Ensure ball is above lines
+                    variants={shakeVariants}
+                    initial="initial"
+                    animate="animate"
+                    style={{ objectFit: "contain" }}
+                  />
+                )}
               </motion.div>
             )}
 

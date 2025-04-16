@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { Poppins } from "next/font/google";
 import { Progress } from "@/components/ui/progress";
+import dynamic from "next/dynamic";
 
 const poppins = Poppins({
   weight: ["400", "700"],
@@ -129,6 +130,7 @@ const LuckyProphet = () => {
                 <div className="w-full flex justify-between bg-[#0A320E] rounded-full">
                   {tabs.map((item, i) => (
                     <span
+                    key={`kj2h345kjh${i}`}
                       onClick={() => setSelectedTab(item)}
                       className={`${
                         item == selectedTab
@@ -269,4 +271,6 @@ const LuckyProphet = () => {
   );
 };
 
-export default LuckyProphet;
+export default dynamic(() => Promise.resolve(LuckyProphet), {
+  ssr: false
+})

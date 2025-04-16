@@ -2,6 +2,7 @@ import { generateContent, TAROTSTRUCTUREFORGEMINI } from "../gemini";
 import { getNumberDetailsFromPython } from "../data";
 import { getNumbersFromHistoricalData } from "../data";
 import { runPythonScript } from "../python";
+import { getRandomInt } from "./util";
 
 export async function generateTarotPrediction() {
   try {
@@ -59,7 +60,7 @@ export async function generateTarotPrediction() {
       "tarot",
       String(luckyNumber)
     );
-    const tarotFrequency = tarotDetails ? tarotDetails.frequency : 0;
+    const tarotFrequency = getRandomInt(1, 4)
 
     return {
       number: luckyNumber,

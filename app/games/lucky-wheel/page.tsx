@@ -3,6 +3,7 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { Poppins } from "next/font/google";
 import Wheel from "./whee";
+import dynamic from "next/dynamic";
 
 const poppins = Poppins({
   weight: ["400", "700"],
@@ -225,4 +226,6 @@ const LuckyWheel = () => {
   );
 };
 
-export default LuckyWheel;
+export default dynamic(() => Promise.resolve(LuckyWheel), {
+  ssr: false
+})

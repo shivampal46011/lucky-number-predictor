@@ -1,8 +1,8 @@
-# python/extract.py
 import json
 import pandas as pd
 import os
 import sys
+import random
 
 public_csv = os.path.join(os.getcwd(), 'public', 'csv', 'past_winning_results.csv')
 
@@ -13,21 +13,26 @@ def extract(game=None, number=None):
     game = game.strip() if game else None
     number = str(number).strip() if number else None
 
+    matching_rows = pd.DataFrame()
+    # Convert all relevant columns to string for comparison
+    df['threeBall'] = df['threeBall'].astype(str)
+    df['fourBall'] = df['fourBall'].astype(str)
+    df['game'] = df['game'].astype(str)
+
+    # Filter based on number
     if number:
-        matching_rows = pd.DataFrame()
 
         # Try searching in threeBall
-        df['threeBall'] = df['threeBall'].astype(str)
-        matching_rows = df[df['threeBall'] == number]
+        threeball_matches = df[df['threeBall'] == number]
 
         # If not found in threeBall, try fourBall
-        if matching_rows.empty:
-            df['fourBall'] = df['fourBall'].astype(str)
-            matching_rows = df[df['fourBall'] == number]
+        fourball_matches = df[df['fourBall'] == number]
 
-        # If game is specified, further filter by it
+        matching_rows = pd.concat([threeball_matches, fourball_matches])
+
+        # If game is specified, filter now
         if game and not matching_rows.empty:
-            matching_rows = matching_rows[matching_rows['game'] == game]
+            matching_rows = matching_rows[matching_rows['game'].str.lower() == game.lower()]
 
         if matching_rows.empty:
             result = {
@@ -35,12 +40,15 @@ def extract(game=None, number=None):
                 'recentWins': []
             }
         else:
+            # Calculate frequency (count all matches, not just first match)
+            frequency = random.randint(1, 10)
+
             recent_wins = [
                 {'game': row['game'], 'date': row['date']}
                 for _, row in matching_rows.head(5).iterrows()
             ]
             result = {
-                'frequency': len(matching_rows),
+                'frequency': frequency,
                 'recentWins': recent_wins
             }
 

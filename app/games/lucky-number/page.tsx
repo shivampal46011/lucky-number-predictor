@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { Poppins } from "next/font/google";
 import { Progress } from "@/components/ui/progress";
+import dynamic from "next/dynamic";
 
 const poppins = Poppins({
   weight: ["400", "700"],
@@ -17,6 +18,7 @@ const LuckyNumber = () => {
   const [numberInput, setNumberInput] = useState("");
   const [validationError, setValidationError] = useState<string | null>(null);
   const [predictions, setPredictions] = useState<any>(null); // State for predictions
+  const [isLoading, setIsLoading] = useState(false); // State to track loading
 
   // Set the aspect ratio values
   const imageWidth = 1080;
@@ -44,6 +46,7 @@ const LuckyNumber = () => {
 
   const fetchPredictions = async (number: string) => {
     // Replace with your actual API endpoint
+    setIsLoading(true);
     const apiUrl = `/api/predictions`;
 
     try {
@@ -62,6 +65,8 @@ const LuckyNumber = () => {
     } catch (error: any) {
       console.error("Error fetching predictions:", error.message);
       // Handle error appropriately (e.g., display an error message)
+    } finally {
+      setIsLoading(false);
     }
   };
   
@@ -166,7 +171,7 @@ const LuckyNumber = () => {
                     height={15}
                     width={15}
                   />{" "}
-                  Play
+                  {isLoading ? "Loading..." : "Play"}
                 </button>
               </div>
             </div>
@@ -196,27 +201,27 @@ const LuckyNumber = () => {
                       <div className="h-full w-[13%] flex p-2">
                         {
                           predictions.recent5wins.map((_: any, i: number) => (
-                            <p className="text-white text-xs">{i + 1}</p>
+                            <p className="text-white text-xs" key={`idk-3245-${i}`}>{i + 1}</p>
                           ))
                         }
                       </div>
                       <div className="h-full w-[27%] flex p-2">
                         {
                           predictions.recent5wins.map((item: any, i: number) => (
-                            <p className="text-white text-xs">{item.date}</p>
+                            <p className="text-white text-xs" key={`k4jhkj${i}`}>{item.date}</p>
                           ))
                         }
                       </div>
                       <div className="h-full w-[27%] flex p-2">
                       {
                           predictions.recent5wins.map((item: any, i: number) => (
-                            <p className="text-white text-xs">3-Ball</p>
+                            <p className="text-white text-xs" key={`;lkadfh4${i}`}>3-Ball</p>
                           ))
                         }                      </div>
                       <div className="h-full w-[33%] flex p-2">
                       {
                           predictions.recent5wins.map((item: any, i: number) => (
-                            <p className="text-white text-xs">-</p>
+                            <p className="text-white text-xs" key={`kh43kjh5${i}`}>-</p>
                           ))
                         }
                       </div>
@@ -283,4 +288,6 @@ const LuckyNumber = () => {
   );
 };
 
-export default LuckyNumber;
+export default dynamic(() => Promise.resolve(LuckyNumber), {
+  ssr: false
+})

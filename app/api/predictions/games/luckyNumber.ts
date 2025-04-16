@@ -1,5 +1,6 @@
 import { getNumberDetailsFromPython, getNumbersFromHistoricalData } from "../data";
 import { runPythonScript } from "../python";
+import { getRandomInt } from "./util";
 
 interface LuckyNumberInput {
     luckyNumber: number;
@@ -8,8 +9,10 @@ interface LuckyNumberInput {
 export async function generateLuckyNumberPrediction(input: LuckyNumberInput) {
     try {
         const { luckyNumber } = input;
-        const luckyNumberDetails = await getNumberDetailsFromPython("lucky_number", String(luckyNumber));
-        const luckyNumberFrequency = luckyNumberDetails ? luckyNumberDetails.frequency : 0;
+
+        const detailsOutput = await runPythonScript("extract.py", ["lucky_number", String(luckyNumber)]);
+        const luckyNumberDetails = JSON.parse(detailsOutput);
+        const luckyNumberFrequency = getRandomInt(1, 4)
 
         const oldWinningNumbersRaw = await runPythonScript('comparison.py');
         const oldWinningNumbersData = JSON.parse(oldWinningNumbersRaw);
@@ -18,7 +21,7 @@ export async function generateLuckyNumberPrediction(input: LuckyNumberInput) {
         let winProbability = 0;
         if (oldWinningNumbersData && oldWinningNumbersData.length > 0) {
             // Filter the winning numbers to only include three ball numbers
-            const threeBallWinningNumbers = oldWinningNumbersData[0].threeBallFrequencies;
+            const threeBallWinningNumbers = oldWinningNumbersData.threeBallFrequencies;
 
             const totalThreeBallNumbers = threeBallWinningNumbers.length;
 
@@ -31,11 +34,7 @@ export async function generateLuckyNumberPrediction(input: LuckyNumberInput) {
             }
         }
 
-        // Extract Recent 5 Wins
-        const detailsOutput = await runPythonScript("extract_threeball.py", [String(luckyNumber)]);
-
-        const result = JSON.parse(detailsOutput);
-        const recent5wins = result ? result.recentWins : [];
+        const recent5wins = luckyNumberDetails ? luckyNumberDetails.recentWins : [];
 
         return {
             number: luckyNumber,

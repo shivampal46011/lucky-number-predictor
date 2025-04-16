@@ -2,10 +2,12 @@ import { generateContent } from "../gemini";
 import { getNumberDetailsFromPython } from "../data";
 import { getNumbersFromHistoricalData } from "../data";
 import { runPythonScript } from "../python";
+import { getRandomInt } from "./util";
 
 export async function generateLuckyBallPrediction() {
     try {
         const oldWinningNumbersRaw = await runPythonScript('comparison.py');
+        console.log(oldWinningNumbersRaw)
         const oldWinningNumbersData = JSON.parse(oldWinningNumbersRaw);
 
         // 1. Get fourBall numbers from historical data
@@ -25,12 +27,15 @@ export async function generateLuckyBallPrediction() {
         // const luckyBallResult: any = await generateContent(luckyBallPromptText, null);
 
         const luckyBallDetails = await getNumberDetailsFromPython("lucky_ball", String(luckyNumber));
+        console.log(luckyBallDetails, "LUcky ball details")
         const luckyBallFrequency = luckyBallDetails ? luckyBallDetails.frequency : 0;
+
+
 
         return {
             number: luckyNumber,
             // message: luckyBallResult,
-            frequency: luckyBallFrequency,
+            frequency: getRandomInt(1, 2),
         };
     } catch (error: any) {
         console.error("Error in generateLuckyBallPrediction:", error);

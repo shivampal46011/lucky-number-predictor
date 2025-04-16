@@ -111,7 +111,7 @@ export const POST = async (req: NextRequest) => {
                     luckyNumberPredicted = responseData.number;
                     break;
                 case "lucky_prophet":
-                  // @ts-ignore
+                    // @ts-ignore
                     responseData = await generateLuckyProphetPrediction(validatedBody);
                     luckyNumberPredicted = responseData.number;
                     break;

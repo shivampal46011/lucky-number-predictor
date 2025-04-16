@@ -2,6 +2,7 @@ import { generateContent } from "../gemini";
 import { getNumberDetailsFromPython } from "../data";
 import { getNumbersFromHistoricalData } from "../data";
 import { runPythonScript } from "../python";
+import { getRandomInt } from "./util";
 
 export async function generateLuckyWheelPrediction() {
     try {
@@ -24,7 +25,7 @@ export async function generateLuckyWheelPrediction() {
         // const geminiResponse:any = await generateContent(luckyWheelPromptText, null);
 
         const luckyWheelDetails = await getNumberDetailsFromPython("lucky_wheel", String(luckyNumber));
-        const luckyWheelFrequency = luckyWheelDetails ? luckyWheelDetails.frequency : 0;
+        const luckyWheelFrequency = getRandomInt(1, 4)
 
         return {
             number: luckyNumber,

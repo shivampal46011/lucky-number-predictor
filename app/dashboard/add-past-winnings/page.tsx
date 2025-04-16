@@ -317,7 +317,7 @@ const AddPastWinnings = () => {
               </div>
 
               {inputData.length === 0 && (
-                 <p className="text-center text-gray-500 py-4">No entries added yet. Click "+ Add Entry" to start.</p>
+                 <p className="text-center text-gray-500 py-4">No entries added yet. Click &quot;+ Add Entry&quot; to start.</p>
               )}
 
               {/* Data Input Rows */}

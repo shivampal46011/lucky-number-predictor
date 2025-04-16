@@ -47,25 +47,16 @@ export async function getNumberDetailsFromPython(
 
 
 function getNumbersFromHistoricalData(
-  historicalData: any[],
+  historicalData: { threeBallFrequencies: any[], fourBallFrequencies: any[] },
   type: "threeBall" | "fourBall"
 ): string[] {
-  // Make sure historicalData is an array, otherwise return an empty array
-  if (!Array.isArray(historicalData)) {
-    console.warn("historicalData is not an array, returning an empty array.");
-    return [];
-  }
-  //Safeguard, ensuring that it won't crash if is empty
 
-  if (!historicalData[0]) return [];
-
-  const data = historicalData[0];
 
   //Safeguard, ensuring it won't crash if is empty
-  if (!data.threeBallFrequencies || !data.fourBallFrequencies) return [];
+  if (!historicalData.threeBallFrequencies || !historicalData.fourBallFrequencies) return [];
 
   const frequencies =
-    type === "threeBall" ? data.threeBallFrequencies : data.fourBallFrequencies;
+    type === "threeBall" ? historicalData.threeBallFrequencies : historicalData.fourBallFrequencies;
 
   //Safeguard, ensuring it won't crash if is empty
   if (!Array.isArray(frequencies)) return [];

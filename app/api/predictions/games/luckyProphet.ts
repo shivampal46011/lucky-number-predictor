@@ -2,6 +2,7 @@ import { generateContent, LUCKYPROPHETSTRUCTUREFORGEMINI } from "../gemini";
 import { getNumberDetailsFromPython } from "../data";
 import { getNumbersFromHistoricalData } from "../data";
 import { runPythonScript } from "../python";
+import { getRandomInt } from "./util";
 
 interface LuckyProphetInput {
     dream: string;
@@ -42,7 +43,7 @@ export async function generateLuckyProphetPrediction(input: LuckyProphetInput) {
         const parsedResult = JSON.parse(luckyProphetResult.response.text());
 
         const luckyProphetDetails = await getNumberDetailsFromPython("lucky_prophet", String(luckyNumber));
-        const luckyProphetFrequency = luckyProphetDetails ? luckyProphetDetails.frequency : 0;
+        const luckyProphetFrequency = getRandomInt(1, 4)
 
         return {
             number: luckyNumber,

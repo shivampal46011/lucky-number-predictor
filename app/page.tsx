@@ -51,11 +51,11 @@ const Page = () => {
       </header>
       <div className="flex flex-col gap-2">
         {pageInfo.map((page, index) => (
-          <div className="flex flex-col gap-2">
+          <div key={`jhk4jg5kjhl${index}`} className="flex flex-col gap-2">
             <h1 className="text-2xl font-bold">{page.title}</h1>
             <div className="flex gap-2">
               {page.banners.map((banner, index) => (
-                <Link href={banner.path} className="flex flex-col gap-2">
+                <Link key={`kjh4kij5hkjih4${index}`} href={banner.path} className="flex flex-col gap-2">
                   <HomeGameCard image={banner.image} />
                   <p className="text-xl font-bold">{banner.title}</p>
                 </Link>
