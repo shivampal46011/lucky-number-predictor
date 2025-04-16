@@ -146,7 +146,7 @@ const LuckyProphet = () => {
                   <input
                     type="text"
                     className="bg-white placeholder:text-[#ADADAD] placeholder:text-xs p-2 w-full "
-                    placeholder="Enter a 3 or 4 digit number"
+                    placeholder="Enter you&apos;re dream"
                     onChange={(e) =>
                       setUserInput({
                         dream: e.target.value,
