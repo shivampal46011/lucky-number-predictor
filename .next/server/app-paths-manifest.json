@@ -1,6 +1,0 @@
-{
-  "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
-  "/games/tarot/page": "app/games/tarot/page.js",
-  "/favicon.ico/route": "app/favicon.ico/route.js",
-  "/api/predictions/route": "app/api/predictions/route.js"
-}
