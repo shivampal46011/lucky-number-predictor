@@ -361,7 +361,7 @@ const LuckyProphet = () => {
                       className="flex items-center bg-[#53C61D] p-2 rounded-md gap-2 w-1/2 justify-center"
                       onClick={() => {
                         setPredictions(null); // Clear predictions
-                        setIsLoading(false); // Reset loading state
+                        setLoading(false); // Reset loading state
                         setSteps(1);
                       }}
                     >
