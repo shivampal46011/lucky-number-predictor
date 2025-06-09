@@ -41,9 +41,17 @@ export async function generateTarotPrediction() {
     const selectedCard =
       tarotCards[Math.floor(Math.random() * tarotCards.length)];
 
-    const tarotPromptText = `Given the lucky number ${luckyNumber} and the tarot card ${selectedCard}, generate a tarot-themed message that connects the number and card. example message The Hierophant speaks in sacred riddles, revealing this number as a key to wisdom—only those who listen shall understand its true power.`;
+    const tarotPromptTextFallBack = `Given the lucky number ${luckyNumber} and the tarot card ${selectedCard}, generate a tarot-themed message that connects the number and card. example message The Hierophant speaks in sacred riddles, revealing this number as a key to wisdom—only those who listen shall understand its true power.`;
+    const tarotPrompt = await prisma?.prompt.findUnique({
+      where: {
+        game: "tarot"
+      }
+    })
+
+    const tarotPromptText = tarotPrompt?.prompt
+
     const tarotResult = await generateContent(
-      tarotPromptText,
+      `user prompt :- ${tarotPromptText} & NOTE if user has asked you pick a lucky number use this ${luckyNumber} as lucky number and tarot card ${selectedCard} and rest follow the prompt for message`,
       TAROTSTRUCTUREFORGEMINI
     );
 
@@ -60,13 +68,12 @@ export async function generateTarotPrediction() {
       "tarot",
       String(luckyNumber)
     );
-    const tarotFrequency = getRandomInt(1, 4)
 
     return {
       number: luckyNumber,
       tarotMessage: parsedResult.tarotMessage,
       card: selectedCard,
-      frequency: tarotFrequency,
+      frequency: tarotDetails?.frequency || 0,
     };
   } catch (error: any) {
     console.error("Error in generateTarotPrediction:", error);

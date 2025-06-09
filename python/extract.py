@@ -2,7 +2,6 @@ import json
 import pandas as pd
 import os
 import sys
-import random
 
 public_csv = os.path.join(os.getcwd(), 'public', 'csv', 'past_winning_results.csv')
 
@@ -13,59 +12,49 @@ def extract(game=None, number=None):
     game = game.strip() if game else None
     number = str(number).strip() if number else None
 
+    # Ensure columns are strings and remove any extra spaces
+    df['threeBall'] = df['threeBall'].astype(str).str.strip()
+    df['fourBall']  = df['fourBall'].astype(str).str.strip()
+    df['game'] = df['game'].astype(str).str.strip()
+
+    total_draws = len(df)
     matching_rows = pd.DataFrame()
-    # Convert all relevant columns to string for comparison
-    df['threeBall'] = df['threeBall'].astype(str)
-    df['fourBall'] = df['fourBall'].astype(str)
-    df['game'] = df['game'].astype(str)
 
-    # Filter based on number
+    # If number filter is provided
     if number:
-
-        # Try searching in threeBall
+        # Check both threeBall and fourBall columns for matches
         threeball_matches = df[df['threeBall'] == number]
+        fourball_matches  = df[df['fourBall'] == number]
+        
+        matching_rows = pd.concat([threeball_matches, fourball_matches], ignore_index=True)
 
-        # If not found in threeBall, try fourBall
-        fourball_matches = df[df['fourBall'] == number]
+        # No filtering by game: just use the matching rows
+        frequency = len(matching_rows)
 
-        matching_rows = pd.concat([threeball_matches, fourball_matches])
+        recent_wins = [
+            {'game': row['game'], 'date': row['date']}
+            for _, row in matching_rows.sort_values('date', ascending=False).head(5).iterrows()
+        ]
 
-        # If game is specified, filter now
-        if game and not matching_rows.empty:
-            matching_rows = matching_rows[matching_rows['game'].str.lower() == game.lower()]
-
-        if matching_rows.empty:
-            result = {
-                'frequency': 0,
-                'recentWins': []
-            }
-        else:
-            # Calculate frequency (count all matches, not just first match)
-            frequency = random.randint(1, 10)
-
-            recent_wins = [
-                {'game': row['game'], 'date': row['date']}
-                for _, row in matching_rows.head(5).iterrows()
-            ]
-            result = {
-                'frequency': frequency,
-                'recentWins': recent_wins
-            }
+        result = {
+            'frequency': frequency,
+            'totalDraws': total_draws,
+            'recentWins': recent_wins
+        }
 
         return json.dumps(result)
 
+    # If only game filter provided
     elif game:
-        # Filter by game only
-        game_filtered = df[df['game'] == game]
+        game_filtered = df[df['game'].str.lower() == game.lower()]
         return game_filtered.to_json(orient='records')
 
+    # No filters: return all rows
     else:
-        # No filters, return everything
         return df.to_json(orient='records')
 
 
 if __name__ == '__main__':
-    game = sys.argv[1] if len(sys.argv) > 1 else None
+    game   = sys.argv[1] if len(sys.argv) > 1 else None
     number = sys.argv[2] if len(sys.argv) > 2 else None
-    extractValue = extract(game, number)
-    print(extractValue)
+    print(extract(game, number))

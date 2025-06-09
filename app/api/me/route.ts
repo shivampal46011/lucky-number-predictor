@@ -5,7 +5,7 @@ import { z } from "zod";
 import bcryptjs from "bcryptjs";
 import { authOptions } from "@/lib/authoptions";
 
-
+export const dynamic = "force-dynamic";
 
 export const GET = async (req: NextRequest) => {
   try {

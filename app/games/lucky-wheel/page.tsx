@@ -1,9 +1,10 @@
 "use client";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Poppins } from "next/font/google";
 import Wheel from "./whee";
 import dynamic from "next/dynamic";
+import { toPng } from "html-to-image";
 
 const poppins = Poppins({
   weight: ["400", "700"],
@@ -14,6 +15,9 @@ const LuckyWheel = () => {
   const [steps, setSteps] = useState(1);
   const [predictions, setPredictions] = useState<any>(null); // State for predictions
   const [loading, setLoading] = useState<boolean | null>(null)
+
+    const mainContentRef = useRef<HTMLDivElement>(null); // Ref for the main content to be screenshotted
+  
 
   // Set the aspect ratio values
   const imageWidth = 1080;
@@ -62,6 +66,105 @@ const LuckyWheel = () => {
     }
   };
 
+    // Function to determine if an element should be included in the screenshot
+  const shouldIncludeElement = (node: HTMLElement) => {
+    // Hide the Share, Play Again, and Save buttons
+    if (node === shareButtonRef.current ||
+        node === playAgainButtonRef.current ||
+        node === saveButtonRef.current) {
+      return false;
+    }
+
+    // You can add more general rules here, e.g., by class name
+    // if (node.classList && node.classList.contains('do-not-screenshot')) {
+    //   return false;
+    // }
+
+    // Include all other elements by default
+    return true;
+  };
+
+    // Refs for the buttons that should be hidden in the screenshot
+    const shareButtonRef = useRef<HTMLButtonElement>(null);
+    const playAgainButtonRef = useRef<HTMLButtonElement>(null); // New ref for Play Again
+    const saveButtonRef = useRef<HTMLButtonElement>(null);
+
+      const handleShareScreenshot = async () => {
+        if (!mainContentRef.current) {
+          console.error('Main content element for screenshot not found.');
+          return;
+        }
+    
+        try {
+          const dataUrl = await toPng(mainContentRef.current, {
+            cacheBust: true,
+            filter: shouldIncludeElement, // Apply the filter function
+            // Consider setting a higher quality if screenshot is blurry, e.g., quality: 1.0 (for JPEG), or use a higher pixel ratio
+            // pixelRatio: 2, // This can make the image higher resolution
+          });
+    
+          const response = await fetch(dataUrl);
+          const imageBlob = await response.blob();
+    
+          if (!imageBlob) {
+            console.error('Failed to create image blob.');
+            return;
+          }
+    
+          if (navigator.share) {
+            const file = new File([imageBlob], 'lucky-number-predictions.png', { type: 'image/png' });
+    
+            await navigator.share({
+              files: [file],
+              title: `My Lucky Number: ${predictions.number || 'predictions'}`,
+              text: `Check out my Lucky Number predictions! Probability: ${predictions?.probability}%`,
+              url: window.location.href,
+            });
+            console.log('Screenshot shared successfully!');
+          } else {
+            alert('Your browser does not support the Web Share API. The image will be downloaded instead.');
+            const link = document.createElement('a');
+            link.href = dataUrl;
+            link.download = 'lucky-number-predictions.png';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+          }
+        } catch (error) {
+          console.error('Error taking or sharing screenshot:', error);
+          alert('Failed to share screenshot. Please try again.');
+        }
+      };
+    
+    
+      const handleSaveScreenshot = async () => {
+        if (!mainContentRef.current) {
+          console.error('Main content element for screenshot not found.');
+          return;
+        }
+    
+        try {
+          const dataUrl = await toPng(mainContentRef.current, {
+            cacheBust: true,
+            filter: shouldIncludeElement, // Apply the filter function
+            // pixelRatio: 2, // Consider for higher resolution on save
+          });
+    
+          const link = document.createElement('a');
+          link.href = dataUrl;
+          link.download = `lucky-number-predictions-${predictions?.number || 'result'}.png`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+    
+          console.log('Screenshot saved successfully!');
+    
+        } catch (error) {
+          console.error('Error saving screenshot:', error);
+          alert('Failed to save screenshot. Please try again.');
+        }
+      };
+
   return (
     <div
       className={`grid items-center justify-center min-w-full min-h-screen ${poppins.className}`}
@@ -69,6 +172,7 @@ const LuckyWheel = () => {
       <div
         className="relative flex justify-center items-center max-h-[90vh]"
         style={{ width: `${scaledWidth}px`, height: `${scaledHeight}px` }}
+        ref={mainContentRef} // Attach ref to the main content for screenshot
       >
         <Image
           src={"/static/games/lucky-wheel/bg.png"}
@@ -160,8 +264,7 @@ const LuckyWheel = () => {
                   Your Fate Revealed
                 </h1>
                 <p className={`${poppins.className} text-sm text-white`}>
-                  The wheel has spoken… Hidden forces have aligned to unveil
-                  this number. Does it hold the key to your destiny?
+                  The wheel has spoken… <br/> {predictions?.message || "Something mysterious awaits you!"}
                 </p>
               </div>
               <div className="">
@@ -188,7 +291,11 @@ const LuckyWheel = () => {
               </div>
               <div className="flex flex-col gap-4 z-50 px-6 pb-6">
                 <div className="flex gap-4">
-                  <button className="flex items-center bg-[#2392D0] p-2 rounded-md gap-2 w-1/2 justify-center">
+                  <button
+                    ref={shareButtonRef} // Attach ref for Share button
+                    className="flex items-center bg-[#2392D0] p-2 rounded-md gap-2 w-1/2 justify-center"
+                    onClick={handleShareScreenshot}
+                  >
                     <Image
                       src={"/static/games/share.png"}
                       alt=""
@@ -197,17 +304,29 @@ const LuckyWheel = () => {
                     />{" "}
                     Share
                   </button>
-                  <button className="flex items-center bg-[#53C61D] p-2 rounded-md gap-2 w-1/2 justify-center">
+                  <button
+                    ref={playAgainButtonRef} // Attach ref for Play Again button
+                    className="flex items-center bg-[#53C61D] p-2 rounded-md gap-2 w-1/2 justify-center"
+                    onClick={() => {
+                      setPredictions(null); // Clear predictions
+                      setLoading(null); // Reset loading state
+                      setSteps(1);
+                    }}
+                  >
                     <Image
                       src={"/static/games/play.png"}
                       alt=""
                       height={15}
                       width={15}
                     />{" "}
-                    Play
+                    Play Again
                   </button>
                 </div>
-                <button className="flex items-center justify-center p-2 rounded-md bg-[#E9B908] gap-2">
+                <button
+                  ref={saveButtonRef} // Attach ref for Save button
+                  className="flex items-center justify-center p-2 rounded-md bg-[#E9B908] gap-2"
+                  onClick={handleSaveScreenshot}
+                >
                   <Image
                     src={"/static/games/save.png"}
                     alt=""

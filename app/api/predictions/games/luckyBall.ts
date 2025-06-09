@@ -1,4 +1,4 @@
-import { generateContent } from "../gemini";
+import { generateContent, LUCKYBALLSTRUCTUREFORGEMINI } from "../gemini";
 import { getNumberDetailsFromPython } from "../data";
 import { getNumbersFromHistoricalData } from "../data";
 import { runPythonScript } from "../python";
@@ -23,19 +23,27 @@ export async function generateLuckyBallPrediction() {
         // 2. Randomly select a number from the fourBall numbers
         const luckyNumber = fourBallNumbers[Math.floor(Math.random() * fourBallNumbers.length)];
 
-        const luckyBallPromptText = `Suggest a four-digit lucky number ${luckyNumber} for a lucky ball game. Give a brief explanation for its selection based on historical game data. Respond in JSON format.`;
-        // const luckyBallResult: any = await generateContent(luckyBallPromptText, null);
+        const luckyBallPromptText = await prisma?.prompt.findUnique({
+            where: {
+                game: "lucky_ball"
+            }
+        })
+        const luckyBallResult = await generateContent(`
+            user prompt :- ${luckyBallPromptText?.prompt || ""} & NOTE if user has asked you pick a lucky number use this ${luckyNumber} as lucky number and rest follow the prompt for message
+            `, LUCKYBALLSTRUCTUREFORGEMINI);
+
 
         const luckyBallDetails = await getNumberDetailsFromPython("lucky_ball", String(luckyNumber));
         console.log(luckyBallDetails, "LUcky ball details")
         const luckyBallFrequency = luckyBallDetails ? luckyBallDetails.frequency : 0;
 
+        const parsedResult = JSON.parse(luckyBallResult.response.text());
 
 
         return {
             number: luckyNumber,
-            // message: luckyBallResult,
-            frequency: getRandomInt(1, 2),
+            message: parsedResult.message,
+            frequency: luckyBallFrequency,
         };
     } catch (error: any) {
         console.error("Error in generateLuckyBallPrediction:", error);

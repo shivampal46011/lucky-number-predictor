@@ -1,4 +1,4 @@
-import { generateContent } from "../gemini";
+import { generateContent, LUCKYWHEELSTRUCTUREFORGEMINI } from "../gemini";
 import { getNumberDetailsFromPython } from "../data";
 import { getNumbersFromHistoricalData } from "../data";
 import { runPythonScript } from "../python";
@@ -20,17 +20,22 @@ export async function generateLuckyWheelPrediction() {
         // 2. Randomly select a number from the threeBall numbers
         const luckyNumber = threeBallNumbers[Math.floor(Math.random() * threeBallNumbers.length)];
 
-        const luckyWheelPromptText = `Suggest a three-digit lucky number ${luckyNumber} for a lucky wheel game. Give a brief explanation for its selection based on historical game data. Respond in JSON format.`;
+        const luckyWheelPromptText = await prisma?.prompt.findUnique({
+            where: {
+                game: "lucky_wheel"
+            }
+        })
 
-        // const geminiResponse:any = await generateContent(luckyWheelPromptText, null);
+        const geminiResponse = await generateContent(`user prompt :- ${luckyWheelPromptText?.prompt || ""} & NOTE if user has asked you pick a lucky number use this ${luckyNumber} as lucky number and rest follow the prompt for message`, LUCKYWHEELSTRUCTUREFORGEMINI);
 
         const luckyWheelDetails = await getNumberDetailsFromPython("lucky_wheel", String(luckyNumber));
-        const luckyWheelFrequency = getRandomInt(1, 4)
+
+        const result: { message: string, number: number } = JSON.parse(geminiResponse.response.text());
 
         return {
             number: luckyNumber,
-            // message: geminiResponse,
-            frequency: luckyWheelFrequency,
+            message: result.message,
+            frequency: luckyWheelDetails?.frequency || 0,
         };
     } catch (error: any) {
         console.error("Error in generateLuckyWheelPrediction:", error);

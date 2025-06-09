@@ -33,17 +33,35 @@ export async function generateLuckyProphetPrediction(input: LuckyProphetInput) {
             };
         }
 
+        console.log("FourBall Numbers:", fourBallNumbers);
+
         // 2. Randomly select a number from the fourBall numbers
         const luckyNumber = fourBallNumbers[Math.floor(Math.random() * fourBallNumbers.length)];
 
+        const luckyProphetPromptTextByUser = await prisma?.prompt.findUnique({
+            where: {
+                game: "lucky_prophet"
+            }
+        })
 
-        const luckyProphetPromptText = `Based on the user's dream ${dream}, name ${fullName}, and date of birth ${dob}, use numerology and some astrology to generate a numerological message to describe the lucky number ${luckyNumber}. An example numerology message is: "On the night of 16th October 1996, a rare cosmic alignment occurred, where the moon passed through the constellation of Leo while Jupiter and Venus stood in perfect harmony. This alignment opened a portal, revealing a hidden path to greatness."`;
+
+        const luckyProphetPromptText = `
+        user prompt :- ${luckyProphetPromptTextByUser?.prompt || ""} & NOTE if user has asked you pick a lucky number use this ${luckyNumber} as lucky number and rest follow the prompt for message.
+        `;
         const luckyProphetResult = await generateContent(luckyProphetPromptText, LUCKYPROPHETSTRUCTUREFORGEMINI);
 
         const parsedResult = JSON.parse(luckyProphetResult.response.text());
 
+        console.log("Lucky Prophet Result:", parsedResult);
+
         const luckyProphetDetails = await getNumberDetailsFromPython("lucky_prophet", String(luckyNumber));
-        const luckyProphetFrequency = getRandomInt(1, 4)
+        const luckyProphetFrequency = luckyProphetDetails?.frequency || 0;
+
+        console.log("Lucky Prophet Details:", {
+            number: luckyNumber,
+            numerologyMessage: parsedResult.numerologyMessage,
+            frequency: luckyProphetFrequency,
+        });
 
         return {
             number: luckyNumber,
