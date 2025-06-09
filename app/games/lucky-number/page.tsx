@@ -13,37 +13,14 @@ const poppins = Poppins({
 });
 
 const LuckyNumber = () => {
-  const [steps, setSteps] = useState(3); // Set initial step to 1
+  const [steps, setSteps] = useState(1); // Set initial step to 1
   const scoreBoardRef = useRef<HTMLImageElement>(null);
   const mainContentRef = useRef<HTMLDivElement>(null); // Ref for the main content to be screenshotted
 
   const [luckyNumber, setLuckyNumber] = useState<number | null>(null);
   const [numberInput, setNumberInput] = useState("");
   const [validationError, setValidationError] = useState<string | null>(null);
-  const [predictions, setPredictions] = useState<any>({
-    number: 346,
-    frequency: 4,
-    probability: 17,
-    message: "This number has appeared in past draws.",
-    recent5wins: [
-      {
-        game: "Quick Draw #15 07:00AM",
-        date: "Wed 09 Apr 2025"
-      },
-      {
-        game: "Quick Draw #44 09:30PM",
-        date: "Wed 02 Apr 2025"
-      },
-      {
-        game: "Lotto CA Midday",
-        date: "Tue 01 Apr 2025"
-      },
-      {
-        game: "Quick Draw #20 09:30AM",
-        date: "Thu 10 Apr 2025"
-      }
-    ]
-  }); // State for predictions
+  const [predictions, setPredictions] = useState<any>(null); // State for predictions
   const [isLoading, setIsLoading] = useState(false); // State to track loading
 
   // Refs for the buttons that should be hidden in the screenshot
